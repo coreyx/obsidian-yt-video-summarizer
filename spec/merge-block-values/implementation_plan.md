@@ -46,7 +46,7 @@ None at this time.
 ### Docs
 
 #### [MODIFY] `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-3:** Add a `Fixed` entry under Unreleased: *Refresh video metadata*, regenerating and the transcript command no longer leave a property's old block lines behind. Add Test 59 to the test table in DEVELOPMENT.
+- [x] **TASK-3:** Add a `Fixed` entry under Unreleased: *Refresh video metadata*, regenerating and the transcript command no longer leave a property's old block lines behind. Add Test 59 to the test table in DEVELOPMENT.
 
 ## Verification Plan
 
