@@ -22,7 +22,7 @@ None at this time.
 ### Choosing the URL
 
 #### [MODIFY] `src/utils/summaryNote.ts`
-- [ ] **TASK-1:** Add `regeneratedNoteUrl(existingVideoUrl: unknown, fallbackUrl: string, videoId: string): string`, with a doc comment.
+- [x] **TASK-1:** Add `regeneratedNoteUrl(existingVideoUrl: unknown, fallbackUrl: string, videoId: string): string`, with a doc comment.
   - It returns `existingVideoUrl` trimmed, when it's a string that `isYouTubeVideoUrl()` accepts and whose `extractVideoIdFromUrl()` is `videoId`.
   - Otherwise it returns `fallbackUrl`.
 

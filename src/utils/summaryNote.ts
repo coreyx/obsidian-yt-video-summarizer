@@ -3,6 +3,7 @@ import { NoteTypeOverwrite, PlaylistInfo, TranscriptResponse } from '../types';
 import {
 	buildFrontmatter,
 	convertTimestampsToLinks,
+	extractVideoIdFromUrl,
 	formatTranscript,
 	FrontmatterData,
 	FrontmatterOptions,
@@ -10,6 +11,7 @@ import {
 	isBlankNoteForSummary,
 	updateNoteContentWithFrontmatter,
 } from './frontmatter';
+import { isYouTubeVideoUrl } from './videoPlatform';
 
 /**
  * Rendering and placement decisions for video summary notes, kept apart from the plugin class so they can be
@@ -98,6 +100,19 @@ export function buildSummaryBody(options: SummaryBodyOptions): string {
  */
 export function normalizeFolderSetting(value: string | undefined | null, fallback: string): string {
 	return (value ?? '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '') || fallback;
+}
+
+/**
+ * The URL a regenerated summary note is written with. The note keeps its own `video_url` when it's a YouTube URL
+ * for the same video, because it may be a short link or carry playlist or time parameters the user chose, as
+ * *Refresh video metadata* also keeps it. Otherwise the URL the summary is regenerated from is used.
+ * @param existingVideoUrl - The note's `video_url` frontmatter value, as Obsidian parsed it (any type).
+ * @param fallbackUrl - The URL the summary is regenerated from, e.g. the Media Extended note's video.
+ * @param videoId - The video being summarized.
+ */
+export function regeneratedNoteUrl(existingVideoUrl: unknown, fallbackUrl: string, videoId: string): string {
+	const existing = typeof existingVideoUrl === 'string' ? existingVideoUrl.trim() : '';
+	return existing && isYouTubeVideoUrl(existing) && extractVideoIdFromUrl(existing) === videoId ? existing : fallbackUrl;
 }
 
 /**
