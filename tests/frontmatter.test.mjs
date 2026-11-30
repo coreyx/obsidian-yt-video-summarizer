@@ -828,4 +828,67 @@ assert.strictEqual(refreshedShape, extendedShape.replace('video_description: |-\
 
 console.log('✓ one-line description kept passed');
 
+// Test 53: The type property: building, merging, when an existing type is replaced, and the wiring in main.ts
+console.log('Testing the type property...');
+const { shouldOverwriteNoteType, composeSummaryNoteContent } = await loadSource('src/utils/summaryNote.ts');
+const typeData = { ...descData, video_description: undefined, type: 'Video Summary' };
+
+// 53.1: Built as the first property, unquoted unless YAML needs quotes, and left out when blank
+assert(buildFrontmatter(typeData).startsWith('---\ntype: Video Summary\ntitle: "Desc Test"\n'));
+assert(buildFrontmatter({ ...typeData, type: '  Talk  ' }).startsWith('---\ntype: Talk\n'));
+assert(buildFrontmatter({ ...typeData, type: 'true' }).startsWith('---\ntype: "true"\n'));
+assert(buildFrontmatter({ ...typeData, type: 'a: b' }).startsWith('---\ntype: "a: b"\n'));
+for (const type of [undefined, '', '   ']) {
+	assert(!/^type:/m.test(buildFrontmatter({ ...typeData, type })), `type ${JSON.stringify(type)} should be left out`);
+}
+
+// 53.2: Merging replaces in place with overwriteType, keeps the value without it, and adds it first when missing
+const withType = 'title: "Desc Test"\ntype: Reference\ncustom: kept';
+const typeLines = (yaml) => yaml.split('\n').filter((line) => /^type:/.test(line));
+const replacedType = mergeFrontmatter(withType, typeData, { excludeTags: true, overwriteType: true });
+assert(replacedType.startsWith('title: "Desc Test"\ntype: Video Summary\ncustom: kept\n'));
+assert.deepStrictEqual(typeLines(replacedType), ['type: Video Summary']);
+const keptType = mergeFrontmatter(withType, typeData, { excludeTags: true });
+assert(keptType.startsWith('title: "Desc Test"\ntype: Reference\ncustom: kept\n'));
+assert.deepStrictEqual(typeLines(keptType), ['type: Reference']);
+const addedType = mergeFrontmatter('title: "Desc Test"\ncustom: kept', typeData, { excludeTags: true });
+assert(addedType.startsWith('type: Video Summary\ntitle: "Desc Test"\ncustom: kept\n'));
+// A block value is dropped along with its key when replaced
+const blockType = mergeFrontmatter('title: "Desc Test"\ntype:\n  - a\n  - b\ncustom: kept', typeData, { overwriteType: true });
+assert(blockType.startsWith('title: "Desc Test"\ntype: Video Summary\ncustom: kept\n'));
+// Without data.type, an existing type is left exactly as it is, even with overwriteType
+const untouchedType = mergeFrontmatter(withType, { ...typeData, type: undefined }, { excludeTags: true, overwriteType: true });
+assert(untouchedType.startsWith('title: "Desc Test"\ntype: Reference\ncustom: kept\n'));
+assert(!/^type:/m.test(mergeFrontmatter('title: "Desc Test"', { ...typeData, type: '' })));
+
+// 53.3: composeSummaryNoteContent passes the options to the merge
+assert(composeSummaryNoteContent(`---\n${withType}\n---\nBody`, false, typeData, 'Summary', { overwriteType: true }).includes('\ntype: Video Summary\n'));
+assert(composeSummaryNoteContent(`---\n${withType}\n---\nBody`, false, typeData, 'Summary').includes('\ntype: Reference\n'));
+
+// 53.4: Which notes have their type replaced, for each mode
+const summaryFolder = 'Video Summaries';
+assert.strictEqual(shouldOverwriteNoteType('always', 'Elsewhere/a.md', summaryFolder), true);
+assert.strictEqual(shouldOverwriteNoteType('always', undefined, summaryFolder), true);
+assert.strictEqual(shouldOverwriteNoteType('never', 'Video Summaries/a.md', summaryFolder), false);
+assert.strictEqual(shouldOverwriteNoteType('summaryFolder', 'Video Summaries/a.md', summaryFolder), true);
+assert.strictEqual(shouldOverwriteNoteType('summaryFolder', 'Video Summaries/Sub/a.md', summaryFolder), true);
+assert.strictEqual(shouldOverwriteNoteType('summaryFolder', 'Video Summaries 2/a.md', summaryFolder), false);
+assert.strictEqual(shouldOverwriteNoteType('summaryFolder', 'Elsewhere/a.md', summaryFolder), false);
+assert.strictEqual(shouldOverwriteNoteType('summaryFolder', undefined, summaryFolder), false);
+assert.strictEqual(shouldOverwriteNoteType('summaryFolder', 'Notes/Videos/a.md', '/Notes/Videos/'), true);
+
+// 53.5: The three frontmatter builders set type, and the four merges pass the replacement option
+const mainSourceForType = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+assert.strictEqual(mainSourceForType.split('type: this.settings.getNoteType().trim() || undefined,').length - 1, 3);
+for (const call of [
+	'composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, this.noteTypeOptions(targetFile.path))',
+	'fmData, this.noteTypeOptions(existing.path))',
+	'{ excludeTags: true, ...this.noteTypeOptions(file.path) }',
+	'applyFrontmatter(editor, fmData, this.noteTypeOptions(view?.file?.path))',
+]) {
+	assert(mainSourceForType.includes(call), `main.ts should call ${call}`);
+}
+
+console.log('✓ type property passed');
+
 console.log('\nAll tests passed successfully!');

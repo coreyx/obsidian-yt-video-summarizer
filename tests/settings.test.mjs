@@ -250,3 +250,22 @@ assert(strippedInsights.includes('- **RAG**: retrieval'));
 assert(strippedInsights.includes('- Read [[this note]] first'));
 
 console.log('✓ Actionable insights prompt section and saved prompt upgrade passed');
+
+// Test 54: Note type settings: defaults, a saved blank value, and an unknown replacement mode
+console.log('Testing note type settings...');
+const freshTypeSettings = (await loadSettingsManager(null)).manager;
+assert.strictEqual(freshTypeSettings.getNoteType(), 'Video Summary');
+assert.strictEqual(freshTypeSettings.getNoteTypeOverwrite(), 'summaryFolder');
+const blankTypeSettings = (await loadSettingsManager({ settings: { noteType: '', noteTypeOverwrite: 'sometimes' } })).manager;
+assert.strictEqual(blankTypeSettings.getNoteType(), '');
+assert.strictEqual(blankTypeSettings.getNoteTypeOverwrite(), 'summaryFolder');
+const savedTypeSettings = (await loadSettingsManager({ settings: { noteType: 'Talk', noteTypeOverwrite: 'never' } })).manager;
+assert.strictEqual(savedTypeSettings.getNoteType(), 'Talk');
+assert.strictEqual(savedTypeSettings.getNoteTypeOverwrite(), 'never');
+const updatedTypeSettings = await loadSettingsManager(null);
+updatedTypeSettings.manager.updateNoteType('');
+updatedTypeSettings.manager.updateNoteTypeOverwrite('always');
+assert.strictEqual(updatedTypeSettings.lastSaved().noteType, '');
+assert.strictEqual(updatedTypeSettings.lastSaved().noteTypeOverwrite, 'always');
+
+console.log('✓ note type settings passed');

@@ -159,6 +159,7 @@ try {
 		['src/utils/summaryNote.ts', 'buildSummaryBody'],
 		['src/utils/summaryNote.ts', 'normalizeFolderSetting'],
 		['src/utils/summaryNote.ts', 'chooseSummaryTarget'],
+		['src/utils/summaryNote.ts', 'shouldOverwriteNoteType'],
 		['src/utils/summaryNote.ts', 'findAvailableNotePath'],
 		['src/utils/summaryNote.ts', 'composeSummaryNoteContent'],
 		['src/utils/summaryNote.ts', 'insertTextAt'],

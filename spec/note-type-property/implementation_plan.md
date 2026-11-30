@@ -107,7 +107,7 @@ None at this time. Decided with you:
 ### Tests
 
 #### [MODIFY] `tests/frontmatter.test.mjs`, `tests/settings.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-6:** Cover the change.
+- [x] **TASK-6:** Cover the change.
   - **Test 53** (frontmatter):
     - building with and without `type`, including quoting `true` and `a: b`;
     - merging: replacing in place with `overwriteType`, keeping without it, adding as the first line, replacing a block value, and leaving `type` alone when `data.type` is unset;
