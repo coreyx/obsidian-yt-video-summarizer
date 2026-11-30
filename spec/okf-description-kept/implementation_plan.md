@@ -58,13 +58,13 @@ None at this time.
 ### Reading the description
 
 #### [MODIFY] `src/utils/summaryNote.ts`
-- [ ] **TASK-2:** `frontmatterVideoDescription(frontmatter, content)`:
+- [x] **TASK-2:** `frontmatterVideoDescription(frontmatter, content)`:
   - It gains a required `content: string` parameter, the note's raw text.
   - It still returns `video_description` when that's a string.
   - It returns `description` only when it's a string and `hasLegacyDescription(content)` is true. Otherwise it returns `undefined`.
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-3:** Pass the note text to `frontmatterVideoDescription()` at both call sites:
+- [x] **TASK-3:** Pass the note text to `frontmatterVideoDescription()` at both call sites:
   - **`getDescriptionForNote()`** reads it with `await this.app.vault.cachedRead(file)`.
   - **`generateAITagsForNote()`** passes the `content` it already has.
 

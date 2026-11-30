@@ -1330,7 +1330,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	 * `source` is a short suffix for the confirmation notice.
 	 */
 	private async getDescriptionForNote(file: TFile, url: string, videoId: string, progress?: OperationProgress): Promise<{ description: string; source: string }> {
-		const frontmatterDescription = frontmatterVideoDescription(this.app.metadataCache.getFileCache(file)?.frontmatter);
+		const frontmatterDescription = frontmatterVideoDescription(this.app.metadataCache.getFileCache(file)?.frontmatter, await this.app.vault.cachedRead(file));
 		const descriptionFromFrontmatter = frontmatterDescriptionToUse(this.settings.getMediaExtendedDescriptionFromFrontmatter(), frontmatterDescription);
 		if (descriptionFromFrontmatter !== null) {
 			return { description: descriptionFromFrontmatter, source: ' (from frontmatter)' };
@@ -1415,7 +1415,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 
 		const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
 		const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').trim();
-		const description = frontmatterVideoDescription(frontmatter)?.trim() ?? '';
+		const description = frontmatterVideoDescription(frontmatter, content)?.trim() ?? '';
 		const noteText = body || description;
 		if (!noteText) {
 			new Notice(`"${file.basename}" has no summary or description to tag from.`);

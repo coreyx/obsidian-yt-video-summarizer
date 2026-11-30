@@ -5,6 +5,7 @@ import {
 	convertTimestampsToLinks,
 	formatTranscript,
 	FrontmatterData,
+	hasLegacyDescription,
 	isBlankNoteForSummary,
 	updateNoteContentWithFrontmatter,
 } from './frontmatter';
@@ -165,14 +166,17 @@ export function insertLinkAtCursor(editor: InsertionEditor & Pick<Editor, 'somet
 /**
  * Returns a note's video description from its frontmatter: `video_description`, or `description` for notes
  * summarized before the property was renamed (and for Media Extended notes, which use `description`).
- * Returns `undefined` when neither is a string.
+ * `description` is used only when it's in the form the plugin wrote (see `hasLegacyDescription()`), so a one-line
+ * summary another tool put there is never taken for the YouTube description.
+ * Returns `undefined` when neither applies.
  * @param frontmatter - The note's parsed frontmatter, as Obsidian's metadata cache gives it.
+ * @param content - The note's full text, used to tell the plugin's `description` from other tools' ones.
  */
-export function frontmatterVideoDescription(frontmatter: Record<string, unknown> | undefined | null): string | undefined {
+export function frontmatterVideoDescription(frontmatter: Record<string, unknown> | undefined | null, content: string): string | undefined {
 	if (typeof frontmatter?.video_description === 'string') {
 		return frontmatter.video_description;
 	}
-	return typeof frontmatter?.description === 'string' ? frontmatter.description : undefined;
+	return typeof frontmatter?.description === 'string' && hasLegacyDescription(content) ? frontmatter.description : undefined;
 }
 
 /**

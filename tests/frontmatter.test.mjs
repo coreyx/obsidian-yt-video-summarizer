@@ -737,13 +737,18 @@ const added = realFrontmatter.mergeFrontmatter('title: "Old"\ncustom: kept', des
 assert(added.includes(freshBlock));
 assert(!descKeys(added).includes('description'));
 
-// 51.6: Reading prefers video_description, falls back to description, and ignores non-strings
-assert.strictEqual(frontmatterVideoDescription({ video_description: 'new', description: 'old' }), 'new');
-assert.strictEqual(frontmatterVideoDescription({ video_description: '', description: 'old' }), '');
-assert.strictEqual(frontmatterVideoDescription({ description: 'old' }), 'old');
-assert.strictEqual(frontmatterVideoDescription({ video_description: 5, description: 'old' }), 'old');
-assert.strictEqual(frontmatterVideoDescription({ description: ['x'] }), undefined);
-assert.strictEqual(frontmatterVideoDescription(undefined), undefined);
+// 51.6: Reading prefers video_description, falls back to an older block or empty description, and ignores
+// non-strings and one-line descriptions
+const legacyNote = '---\ndescription: |-\n  old\n---\nBody';
+const oneLineNote = '---\ndescription: Explains things.\n---\nBody';
+assert.strictEqual(frontmatterVideoDescription({ video_description: 'new', description: 'old' }, legacyNote), 'new');
+assert.strictEqual(frontmatterVideoDescription({ video_description: '', description: 'old' }, legacyNote), '');
+assert.strictEqual(frontmatterVideoDescription({ description: 'old' }, legacyNote), 'old');
+assert.strictEqual(frontmatterVideoDescription({ description: '' }, '---\ndescription: ""\n---\n'), '');
+assert.strictEqual(frontmatterVideoDescription({ video_description: 5, description: 'old' }, legacyNote), 'old');
+assert.strictEqual(frontmatterVideoDescription({ description: 'Explains things.' }, oneLineNote), undefined);
+assert.strictEqual(frontmatterVideoDescription({ description: ['x'] }, legacyNote), undefined);
+assert.strictEqual(frontmatterVideoDescription(undefined, ''), undefined);
 
 // 51.7: Media Extended notes keep description
 const meDescFm = realFrontmatter.buildMediaExtendedFrontmatter({ videoId: 'dQw4w9WgXcQ', title: 'T', creator: 'C', description: 'Me desc' });
