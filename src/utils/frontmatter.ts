@@ -4,6 +4,11 @@ import { isFrontmatterDateValue } from './dateTime';
 import { isYouTubeVideoUrl, videoHost, videoPlatform } from './videoPlatform';
 
 export interface FrontmatterData {
+	/**
+	 * The note's kind, from the *Note type* setting (e.g. `Video Summary`), written as the first property. Left out
+	 * when the setting is blank.
+	 */
+	type?: string;
 	title: string;
 	video_url: string;
 	/** The `video_url` hostname without the port or a leading `www.` (see `videoHost()`) */
@@ -37,8 +42,17 @@ export interface FrontmatterData {
 	created?: string;
 }
 
+/**
+ * How `mergeFrontmatter()` treats properties the note already has.
+ */
 export interface FrontmatterOptions {
+	/** Keep the note's tags as they are instead of merging in `data.tags`. */
 	excludeTags?: boolean;
+	/**
+	 * Replace a `type` the note already has with `data.type`. Off by default, so a `type` set by hand is kept and
+	 * `type` is only added to notes without one.
+	 */
+	overwriteType?: boolean;
 }
 
 /**
@@ -105,8 +119,8 @@ function buildVideoStatsLines(data: FrontmatterData): Record<string, string> {
 }
 
 /**
- * Formats a string as a YAML list item value, quoting it only when YAML would otherwise read it as
- * something other than plain text (e.g. a colon, a leading dash, or a value like `true` or `2024`).
+ * Formats a string as a plain YAML value (a list item or a property value), quoting it only when YAML would
+ * otherwise read it as something other than plain text (e.g. a colon, a leading dash, or a value like `true` or `2024`).
  */
 function yamlListValue(value: string): string {
 	const needsQuotes = /[:#[\]{},&*!|>'"%@`]/.test(value)
@@ -132,6 +146,15 @@ function buildTopicLines(topics: string[] | undefined): string[] {
 }
 
 /**
+ * Builds the `type` line from the trimmed `data.type`, unquoted unless YAML needs quotes, or `undefined` when
+ * it's unset or blank.
+ */
+function buildTypeLine(data: Pick<FrontmatterData, 'type'>): string | undefined {
+	const type = typeof data.type === 'string' ? data.type.trim() : '';
+	return type ? `type: ${yamlListValue(type)}` : undefined;
+}
+
+/**
  * Builds the `host` and `platform` frontmatter lines, keyed by property, leaving out whichever is unset.
  */
 function buildVideoSourceLines(data: Pick<FrontmatterData, 'host' | 'platform'>): Record<string, string> {
@@ -150,6 +173,10 @@ function buildVideoSourceLines(data: Pick<FrontmatterData, 'host' | 'platform'>)
  */
 export function buildFrontmatter(data: FrontmatterData): string {
 	const lines: string[] = ['---'];
+	const typeLine = buildTypeLine(data);
+	if (typeLine) {
+		lines.push(typeLine);
+	}
 	lines.push(`title: ${JSON.stringify(data.title)}`);
 	lines.push(`video_url: ${JSON.stringify(data.video_url)}`);
 	lines.push(...Object.values(buildVideoSourceLines(data)));
@@ -246,6 +273,8 @@ export function hasLegacyDescription(content: string): boolean {
  * are inserted right after `video_url` when the note doesn't have them. A new `video_description` replaces the note's
  * `video_description`, or is written in place of a `description` property from before 1.23.0 (a block or empty value, in a note
  * without `video_description`; see `isLegacyDescriptionValue()`). Any other `description` is kept unchanged.
+ * A non-blank `data.type` is added as the first line of a note without `type`. A `type` the note already has is
+ * replaced in place only with `options.overwriteType`, and kept as it is otherwise.
  */
 export function mergeFrontmatter(
 	rawYaml: string,
@@ -293,7 +322,10 @@ export function mergeFrontmatter(
 
 	// Topics are a fixed-size AI answer, so fresh ones replace the old list instead of merging like tags
 	const topicLines = buildTopicLines(data.topic);
+	const typeLine = buildTypeLine(data);
 	let inTopicBlock = false;
+	// Set while skipping the indented or list lines of a `type` block value that is being replaced
+	let inTypeBlock = false;
 	let inTagsBlock = false;
 	let inDescBlock = false;
 	const existingTags: string[] = [];
@@ -306,6 +338,13 @@ export function mergeFrontmatter(
 				continue;
 			}
 			inTopicBlock = false;
+		}
+
+		if (inTypeBlock) {
+			if (/^\s/.test(line) || /^-(\s|$)/.test(line) || line.trim() === '') {
+				continue;
+			}
+			inTypeBlock = false;
 		}
 
 		if (inDescBlock) {
@@ -354,6 +393,13 @@ export function mergeFrontmatter(
 				inTagsBlock = false;
 			}
 
+			if (key === 'type' && typeLine && options?.overwriteType) {
+				newLines.push(typeLine);
+				inTypeBlock = true;
+				inDescBlock = false;
+				continue;
+			}
+
 			if (key === 'topic' && topicLines.length > 0) {
 				if (!updatedKeys.has('topic')) {
 					newLines.push(...topicLines);
@@ -398,6 +444,11 @@ export function mergeFrontmatter(
 		}
 
 		newLines.push(line);
+	}
+
+	// A note without `type` gets it as its first property, where new notes have it
+	if (typeLine && !existingKeys.has('type')) {
+		newLines.unshift(typeLine);
 	}
 
 	// Add any target keys that were not present in the original frontmatter
