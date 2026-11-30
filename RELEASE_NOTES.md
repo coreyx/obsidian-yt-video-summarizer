@@ -1,5 +1,30 @@
 # Release Notes - YouTube Video Summarizer
 
+## v1.25.0
+
+### Highlights
+
+YouTube Video Summarizer v1.25.0 can add Open Knowledge Format (OKF) properties to your summary notes:
+
+* 🧾 **OKF Fields**: Turn on the new *Add OKF fields* setting to give summary notes a one-line `description`, a `resource` link and a `generated` record. It's off by default.
+
+### What's Changed in v1.25.0
+
+#### 🧾 OKF Fields
+* The new *Add OKF fields* setting, under *Summary notes*, adds three properties:
+  * `description`: a one-line summary of what the video covers, at most 25 words, right after `type`. It comes from one extra, small AI request made at the same time as the summary, so summarizing isn't slower. A reply that's empty, too long, about the creator or a placeholder is left out instead of written.
+  * `resource`: the video's URL, on the line after `video_url`.
+  * `generated`: `by: tool:video-summarizer` and `at`, the same moment as `created` with your UTC offset, right after `created`.
+* Which commands add what:
+  * Summarizing and regenerating a summary add all three.
+  * *Retrieve video transcript* adds `resource` and `generated`, with no AI request.
+  * *Refresh video metadata* adds `resource`.
+* A field a note already has is never replaced. Regenerating skips the AI request when the note already has a one-line `description`.
+* `description` here is a short summary, not the video's own description, which stays in `video_description`.
+* With the setting off, notes are written exactly as before.
+
+---
+
 ## v1.24.0
 
 ### Highlights

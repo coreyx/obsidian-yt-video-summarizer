@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.25.0] - 2026-11-30
+
 ### Added
 
 -   **OKF fields**: the new *Add OKF fields* setting (off by default) adds three Open Knowledge Format properties to summary notes: `description`, a one-line summary of at most 25 words from one extra, small AI request; `resource`, the video's URL, after `video_url`; and `generated` (`by: tool:video-summarizer`, `at`: the same moment as `created` with the UTC offset), after `created`. Summarizing and regenerating add all three, the transcript command adds `resource` and `generated`, and *Refresh video metadata* adds `resource`. A field a note already has is never replaced, and with the setting off notes are written exactly as before.
