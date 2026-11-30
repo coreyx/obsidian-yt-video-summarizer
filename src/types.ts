@@ -58,6 +58,8 @@ export interface StoredSettings {
 	noteTypeOverwrite?: NoteTypeOverwrite;
 	/** Add the OKF `description`, `resource` and `generated` properties to summary notes */
 	addOkfFields?: boolean;
+	/** Value of the `type` property in Media Extended notes; blank leaves the property out */
+	mediaExtendedNoteType?: string;
 	includeTitleInBody?: boolean;
 	linkTechnicalTerms?: boolean;
 	dumpTranscriptInSummary?: boolean;
@@ -166,6 +168,9 @@ export interface PluginSettings {
 
 	getAddOkfFields(): boolean;
 	updateAddOkfFields(value: boolean): void;
+
+	getMediaExtendedNoteType(): string;
+	updateMediaExtendedNoteType(value: string): void;
 
 	getIncludeTitleInBody(): boolean;
 	updateIncludeTitleInBody(value: boolean): void;

@@ -18,6 +18,7 @@ import {
     DEFAULT_NOTE_TYPE,
     DEFAULT_NOTE_TYPE_OVERWRITE,
     DEFAULT_ADD_OKF_FIELDS,
+    DEFAULT_MEDIA_EXTENDED_NOTE_TYPE,
     DEFAULT_INCLUDE_TITLE_IN_BODY,
     DEFAULT_LINK_TECHNICAL_TERMS,
     DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -64,6 +65,7 @@ export class SettingsManager implements PluginSettings {
             noteType: DEFAULT_NOTE_TYPE,
             noteTypeOverwrite: DEFAULT_NOTE_TYPE_OVERWRITE,
             addOkfFields: DEFAULT_ADD_OKF_FIELDS,
+            mediaExtendedNoteType: DEFAULT_MEDIA_EXTENDED_NOTE_TYPE,
             includeTitleInBody: DEFAULT_INCLUDE_TITLE_IN_BODY,
             linkTechnicalTerms: DEFAULT_LINK_TECHNICAL_TERMS,
             dumpTranscriptInSummary: DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -111,6 +113,7 @@ export class SettingsManager implements PluginSettings {
                 noteType: rawSettings.noteType ?? this.settings.noteType,
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
                 addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
+                mediaExtendedNoteType: rawSettings.mediaExtendedNoteType ?? this.settings.mediaExtendedNoteType,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -160,6 +163,7 @@ export class SettingsManager implements PluginSettings {
                 noteType: rawSettings.noteType ?? this.settings.noteType,
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
                 addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
+                mediaExtendedNoteType: rawSettings.mediaExtendedNoteType ?? this.settings.mediaExtendedNoteType,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -500,6 +504,19 @@ export class SettingsManager implements PluginSettings {
 
     updateAddOkfFields(value: boolean): void {
         this.settings.addOkfFields = value;
+        this.saveData();
+    }
+
+    /**
+     * The value written to Media Extended notes' `type` property. A saved blank value stays blank (it means "leave
+     * the property out"), so the default applies only when nothing was ever saved.
+     */
+    getMediaExtendedNoteType(): string {
+        return this.settings.mediaExtendedNoteType ?? DEFAULT_MEDIA_EXTENDED_NOTE_TYPE;
+    }
+
+    updateMediaExtendedNoteType(value: string): void {
+        this.settings.mediaExtendedNoteType = value;
         this.saveData();
     }
 

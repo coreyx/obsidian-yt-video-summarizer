@@ -55,7 +55,7 @@ None at this time.
 ### Settings
 
 #### [MODIFY] `src/types.ts`, `src/defaults.ts`, `src/services/settingsManager.ts`
-- [ ] **TASK-3:** Add the `mediaExtendedNoteType` setting:
+- [x] **TASK-3:** Add the `mediaExtendedNoteType` setting:
   - `DEFAULT_MEDIA_EXTENDED_NOTE_TYPE = 'Video'`;
   - in the defaults and both load branches;
   - `getMediaExtendedNoteType()`, which keeps a saved blank value, as `getNoteType()` does, and `updateMediaExtendedNoteType(value)`;
