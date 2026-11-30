@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.25.1] - 2026-11-30
+
 ### Fixed
 
 -   **Block values no longer break the frontmatter**: *Refresh video metadata*, regenerating a summary and the transcript command replaced only the first line of a property they manage, such as `thumbnail_text`, when its value was a multi-line block (the form Obsidian writes whenever it re-saves a note's frontmatter). The block's old lines were left behind, and the frontmatter stopped being valid YAML. The whole old value is now replaced. Notes already damaged this way have to be fixed by hand: delete the indented lines left under the property.

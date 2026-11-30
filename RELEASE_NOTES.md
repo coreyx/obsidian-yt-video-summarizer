@@ -1,5 +1,29 @@
 # Release Notes - YouTube Video Summarizer
 
+## v1.25.1
+
+### Highlights
+
+YouTube Video Summarizer v1.25.1 fixes two problems with updating notes you already have:
+
+* 🧱 **Multi-Line Properties Kept Valid**: *Refresh video metadata* and regenerating a summary no longer break a note's frontmatter when a property such as `thumbnail_text` spans several lines.
+* 🔗 **Regenerated Notes Keep Their URL**: A summary note regenerated from its Media Extended note keeps its own `video_url`.
+
+### What's Changed in v1.25.1
+
+#### 🧱 Multi-Line Properties Kept Valid
+* When Obsidian saves a note's properties, for example after you edit one in the Properties panel, it writes multi-line text such as `thumbnail_text` as a block of indented lines.
+* *Refresh video metadata*, regenerating a summary and the transcript command replaced only the first line of such a property and left the indented lines behind. The frontmatter then wasn't valid, and Obsidian showed no properties for the note.
+* Now the whole old value is replaced.
+* A note that was already damaged has to be fixed by hand. In source mode, delete the indented lines left under the property.
+
+#### 🔗 Regenerated Notes Keep Their URL
+* Regenerating a summary note from its Media Extended note (*Create video summary note*, then **Regenerate**) replaced the note's `video_url` with the Media Extended note's `watch?v=` link.
+* A `youtu.be` link or a link with playlist parameters was lost, `host` changed with it, and an OKF `resource` no longer matched.
+* Now the note keeps its own `video_url` when it's for the same video, and `host`, `resource` and the video link follow it.
+
+---
+
 ## v1.25.0
 
 ### Highlights
