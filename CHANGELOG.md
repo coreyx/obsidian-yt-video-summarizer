@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.23.1] - 2026-11-29
+
 ### Fixed
 
 -   **A one-line `description` is kept**: *Refresh video metadata* and regenerating a summary no longer delete or overwrite a summary note's `description` when it's a one-line value, such as a short summary added by another tool. Only a `description` in the form versions before 1.23.0 wrote (a `|-` block or empty, in a note without `video_description`) is still renamed to `video_description`. *Add description to video summary note* and *Tag with AI* no longer read a one-line `description` as the video's description.

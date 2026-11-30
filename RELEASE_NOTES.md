@@ -1,5 +1,26 @@
 # Release Notes - YouTube Video Summarizer
 
+## v1.23.1
+
+### Highlights
+
+YouTube Video Summarizer v1.23.1 fixes a problem in v1.23.0 with notes that have a one-line `description`:
+
+* 🛟 **One-Line `description` Kept**: *Refresh video metadata* and regenerating a summary no longer delete or overwrite a short `description` that another tool or you added.
+
+### What's Changed in v1.23.1
+
+#### 🛟 One-Line `description` Kept
+* In v1.23.0, *Refresh video metadata* (with *Add description to frontmatter* on) and regenerating a summary treated every `description` as the old place for the video's description:
+  * a note with both `description` and `video_description` lost its `description`;
+  * a note with only `description` had it renamed to `video_description` and overwritten.
+* Now only a `description` in the form older versions wrote, a `|-` block or an empty value in a note without `video_description`, is renamed to `video_description`.
+* Any one-line `description`, quoted or not, stays exactly as it is, and the video's description goes in `video_description`.
+* *Add description to video summary note* and *Tag with AI* no longer read a one-line `description` as the video's description.
+* If v1.23.0 already removed or replaced a `description` in some of your notes, this release can't bring it back. Restore those notes from a backup or your file history.
+
+---
+
 ## v1.23.0
 
 ### Highlights
