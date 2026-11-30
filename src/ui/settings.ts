@@ -1,5 +1,5 @@
 import { App, PluginSettingTab, Setting } from 'obsidian';
-import { ModelConfig, PluginSettings } from '../types';
+import { ModelConfig, NoteTypeOverwrite, PluginSettings } from '../types';
 import { SettingsEventHandlers, UICallbacks } from './handlers/SettingsEventHandlers';
 
 import { SettingsModalsFactory } from './modals/SettingsModalsFactory';
@@ -325,6 +325,37 @@ export class SettingsTab extends PluginSettingTab {
                     .setValue(this.settings.getVideoSummaryFolder())
                     .onChange(async (value) => {
                         await this.settings.updateVideoSummaryFolder(value.trim() || 'Video Summaries');
+                    })
+            );
+
+        // Value of the `type` property; a blank value is saved as blank so the property is left out
+        new Setting(containerEl)
+            .setName('Note type')
+            .setDesc('Written to the `type` property at the top of new video summary notes (defaults to "Video Summary"). Leave blank to leave the property out.')
+            .addText(text =>
+                text
+                    .setPlaceholder('Video Summary')
+                    .setValue(this.settings.getNoteType())
+                    .onChange(async (value) => {
+                        await this.settings.updateNoteType(value.trim());
+                    })
+            );
+
+        // When an existing `type` is replaced
+        const noteTypeOverwriteOptions: Record<NoteTypeOverwrite, string> = {
+            summaryFolder: 'Only in the video summaries folder',
+            never: 'Never',
+            always: 'Always',
+        };
+        new Setting(containerEl)
+            .setName('Replace existing note type')
+            .setDesc('What Refresh video metadata, regenerating a summary and the transcript command do when a note already has a `type`. Notes outside the video summaries folder can have a video URL too.')
+            .addDropdown(dropdown =>
+                dropdown
+                    .addOptions(noteTypeOverwriteOptions)
+                    .setValue(this.settings.getNoteTypeOverwrite())
+                    .onChange(async (value) => {
+                        await this.settings.updateNoteTypeOverwrite(value as NoteTypeOverwrite);
                     })
             );
 

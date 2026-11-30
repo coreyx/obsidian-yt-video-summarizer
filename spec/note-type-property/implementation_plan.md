@@ -96,7 +96,7 @@ None at this time. Decided with you:
 ### Settings tab
 
 #### [MODIFY] `src/ui/settings.ts`
-- [ ] **TASK-5:** Add the two controls under *Summary notes*, after *Video summaries folder*:
+- [x] **TASK-5:** Add the two controls under *Summary notes*, after *Video summaries folder*:
   - **Note type**, a text field.
     - Placeholder `Video Summary`; the value is saved with `updateNoteType(value.trim())`.
     - Description: "Written to the `type` property at the top of new video summary notes (defaults to "Video Summary"). Leave blank to leave the property out."
