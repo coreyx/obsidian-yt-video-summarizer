@@ -207,8 +207,24 @@ export function insertLinkAtCursor(editor: InsertionEditor & Pick<Editor, 'somet
 }
 
 /**
+ * Returns a note's one-line OKF `description`, to copy into the video's other note instead of asking the AI model
+ * for one: the trimmed `description` when it's a non-empty, single-line string and not the video's own text in the
+ * form older plugin versions wrote (see `hasLegacyDescription()`).
+ * @param frontmatter - The note's parsed frontmatter, as Obsidian's metadata cache gives it.
+ * @param content - The note's full text, used to tell an old-form `description` from a one-line one.
+ * @returns The description, or `undefined` when the note has no one-line description.
+ */
+export function oneLineDescription(frontmatter: Record<string, unknown> | undefined | null, content: string): string | undefined {
+	const value = frontmatter?.description;
+	if (typeof value !== 'string' || /[\r\n]/.test(value.trim()) || hasLegacyDescription(content)) {
+		return undefined;
+	}
+	return value.trim() || undefined;
+}
+
+/**
  * Returns a note's video description from its frontmatter: `video_description`, or `description` for notes
- * summarized before the property was renamed (and for Media Extended notes, which use `description`).
+ * written before the property was renamed (summary notes before 1.23.0, Media Extended notes before 1.26.0).
  * `description` is used only when it's in the form the plugin wrote (see `hasLegacyDescription()`), so a one-line
  * summary another tool put there is never taken for the YouTube description.
  * Returns `undefined` when neither applies.

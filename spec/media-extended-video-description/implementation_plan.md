@@ -69,7 +69,7 @@ None at this time.
 ### Choosing the description
 
 #### [MODIFY] `src/utils/summaryNote.ts`
-- [ ] **TASK-3:** Add `oneLineDescription(frontmatter, content): string | undefined`, with a doc comment.
+- [x] **TASK-3:** Add `oneLineDescription(frontmatter, content): string | undefined`, with a doc comment.
   - It returns the trimmed `description` when it's a non-empty string, the note has no old-form description (`!hasLegacyDescription(content)`), and the value has no line break.
   - Otherwise it returns `undefined`.
 
