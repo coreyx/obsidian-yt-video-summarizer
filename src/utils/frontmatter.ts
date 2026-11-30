@@ -1596,10 +1596,51 @@ export function frontmatterMatchesVideo(
 }
 
 /**
+ * Adds a Media Extended note's `type` and OKF `resource` when its frontmatter doesn't have them, and changes
+ * nothing else: `type` goes first, and `resource` right after `video`, where new notes have them. `resource`
+ * repeats the note's own `video` value, and is only added when that value is a web address, so a note that
+ * plays a local file or names its video with `media:` gets none.
+ * @param yaml - The frontmatter text between the `---` lines.
+ * @param data - The `type` to add and whether to add `resource` (see `MediaExtendedMetadata`).
+ */
+export function addMissingMediaExtendedKeys(yaml: string, data: Pick<MediaExtendedMetadata, 'type' | 'resource'>): string {
+	const lines = yaml.split('\n');
+	const hasKey = (key: string) => lines.some((line) => line.startsWith(`${key}:`));
+	const hasType = hasKey('type');
+	if (data.resource && !hasKey('resource')) {
+		const videoIndex = lines.findIndex((line) => line.startsWith('video:'));
+		const videoUrl = videoIndex === -1 ? '' : lines[videoIndex].slice('video:'.length).trim().replace(/^["']|["']$/g, '');
+		if (/^https?:\/\//i.test(videoUrl)) {
+			lines.splice(videoIndex + 1, 0, `resource: ${videoUrl}`);
+		}
+	}
+	const typeLine = buildTypeLine(data);
+	if (typeLine && !hasType) {
+		lines.unshift(typeLine);
+	}
+	return lines.join('\n');
+}
+
+/**
+ * Removes the `type` and `resource` lines from freshly built Media Extended frontmatter, so merging it into an
+ * existing note neither replaces the note's own values nor appends missing ones at the end (see
+ * `addMissingMediaExtendedKeys()`, which adds them in place afterwards).
+ */
+function withoutMediaExtendedKeys(freshYaml: string): string {
+	return freshYaml.split('\n').filter((line) => !/^(?:type|resource):/.test(line)).join('\n');
+}
+
+/**
  * Returns `freshContent` (a regenerated note), but with any frontmatter properties from `existingContent`
  * that the fresh note doesn't set carried over (e.g. user-added keys and tags). Used when rebuilding a note.
+ * @param mediaExtendedKeys - For a Media Extended note: its `type` and OKF `resource` are only added when missing,
+ *   in place, and never replaced (see `addMissingMediaExtendedKeys()`).
  */
-export function keepExtraFrontmatter(existingContent: string, freshContent: string): string {
+export function keepExtraFrontmatter(
+	existingContent: string,
+	freshContent: string,
+	mediaExtendedKeys?: Pick<MediaExtendedMetadata, 'type' | 'resource'>
+): string {
 	const pattern = /^---\n(?:([\s\S]*?)\n)?---(?:\n|$)/;
 	const existingMatch = existingContent.replace(/\r\n/g, '\n').match(pattern);
 	const fresh = freshContent.replace(/\r\n/g, '\n');
@@ -1607,14 +1648,18 @@ export function keepExtraFrontmatter(existingContent: string, freshContent: stri
 	if (!existingMatch?.[1] || !freshMatch) {
 		return freshContent;
 	}
-	const merged = mergeYamlBlocks(existingMatch[1], freshMatch[1] ?? '');
+	const freshYaml = freshMatch[1] ?? '';
+	const merged = mediaExtendedKeys
+		? addMissingMediaExtendedKeys(mergeYamlBlocks(existingMatch[1], withoutMediaExtendedKeys(freshYaml)), mediaExtendedKeys)
+		: mergeYamlBlocks(existingMatch[1], freshYaml);
 	return `---\n${merged}\n---\n${fresh.slice(freshMatch[0].length)}`;
 }
 
 /**
  * Refreshes the frontmatter of a Media Extended note from fresh video metadata, keeping the existing
  * `mx-uid`, any other keys, and the note body. Notes that reference the video via `media:` don't get
- * a duplicate `video:` key.
+ * a duplicate `video:` key. `metadata.type` and `metadata.resource` are only added when the note doesn't have
+ * them, in place, and never replace the note's own values (see `addMissingMediaExtendedKeys()`).
  */
 export function refreshMediaExtendedNoteContent(content: string, metadata: MediaExtendedMetadata): string {
 	const normalized = content.replace(/\r\n/g, '\n');
@@ -1633,7 +1678,8 @@ export function refreshMediaExtendedNoteContent(content: string, metadata: Media
 		return body ? `${fresh}\n\n${body}` : `${fresh}\n`;
 	}
 	const body = normalized.slice(fmMatch[0].length);
-	return `---\n${mergeYamlBlocks(existingYaml, freshYaml)}\n---\n${body}`;
+	const merged = addMissingMediaExtendedKeys(mergeYamlBlocks(existingYaml, withoutMediaExtendedKeys(freshYaml)), metadata);
+	return `---\n${merged}\n---\n${body}`;
 }
 
 /**

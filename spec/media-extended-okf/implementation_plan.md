@@ -41,7 +41,7 @@ None at this time.
 - [x] **TASK-1:** Write `type` and `resource` in new Media Extended notes:
   - **`MediaExtendedMetadata`:** add `type?: string` (the note's kind, written first; left out when unset or blank) and `resource?: boolean` (whether to write the OKF `resource`, the same URL as `video`), each with a doc comment.
   - **`buildMediaExtendedFrontmatter()`:** writes `type` with the private `buildTypeLine()` the summary notes use, right after `---`, and `resource: <video URL>` right after the `video:` line. It writes them in the same unquoted form as `video`.
-- [ ] **TASK-2:** Add them to existing notes only when missing:
+- [x] **TASK-2:** Add them to existing notes only when missing:
   - New exported `addMissingMediaExtendedKeys(yaml: string, data: Pick<MediaExtendedMetadata, 'type' | 'resource'>): string`, with a doc comment:
     - it puts the `type` line first when the YAML has no `type` key;
     - it puts `resource` after the `video:` line when the YAML has no `resource` key and its `video` value is an `http(s)` URL (the value is read from that line, so a note's own URL is used);
