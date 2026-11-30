@@ -40,7 +40,22 @@ export interface FrontmatterData {
 	 * already has `created` keeps its value. Left out by commands that only refresh metadata.
 	 */
 	created?: string;
+	/**
+	 * OKF `description`: a one-line summary of what the video covers, from a separate AI request. Not the YouTube
+	 * description (that's `video_description`). Written after `type`; left out when unset or blank.
+	 */
+	description?: string;
+	/** OKF `resource`: the video's URL, the same as `video_url`, written on the line after it. */
+	resource?: string;
+	/**
+	 * OKF `generated`: when the note was made (`at`, a local date and time with the UTC offset, the same moment as
+	 * `created`). Written as a mapping after `created`, with `by` set to `OKF_GENERATED_BY`.
+	 */
+	generated?: { at: string };
 }
+
+/** The OKF `generated.by` value: which tool made the note */
+export const OKF_GENERATED_BY = 'tool:video-summarizer';
 
 /**
  * How `mergeFrontmatter()` treats properties the note already has.
@@ -169,6 +184,32 @@ function buildVideoSourceLines(data: Pick<FrontmatterData, 'host' | 'platform'>)
 }
 
 /**
+ * Builds the OKF `description` line from the trimmed value, quoted only when YAML needs it, or nothing for an
+ * unset or blank value. Line breaks are joined with spaces so the value stays on one line.
+ */
+function buildDescriptionLine(data: Pick<FrontmatterData, 'description'>): string | undefined {
+	const description = typeof data.description === 'string' ? data.description.replace(/\s+/g, ' ').trim() : '';
+	return description ? `description: ${yamlListValue(description)}` : undefined;
+}
+
+/**
+ * Builds the OKF `resource` line, or nothing when it's unset or blank.
+ */
+function buildResourceLine(data: Pick<FrontmatterData, 'resource'>): string | undefined {
+	const resource = typeof data.resource === 'string' ? data.resource.trim() : '';
+	return resource ? `resource: ${JSON.stringify(resource)}` : undefined;
+}
+
+/**
+ * Builds the OKF `generated` mapping lines (`by` and `at`), or none when `at` is unset or blank.
+ * @param at - The local date and time with the UTC offset, e.g. `2026-01-15T09:30:00-08:00`.
+ */
+function buildGeneratedLines(at: string | undefined): string[] {
+	const value = typeof at === 'string' ? at.trim() : '';
+	return value ? ['generated:', `  by: ${OKF_GENERATED_BY}`, `  at: ${JSON.stringify(value)}`] : [];
+}
+
+/**
  * Builds a YAML frontmatter string from structured metadata.
  */
 export function buildFrontmatter(data: FrontmatterData): string {
@@ -177,8 +218,16 @@ export function buildFrontmatter(data: FrontmatterData): string {
 	if (typeLine) {
 		lines.push(typeLine);
 	}
+	const descriptionLine = buildDescriptionLine(data);
+	if (descriptionLine) {
+		lines.push(descriptionLine);
+	}
 	lines.push(`title: ${JSON.stringify(data.title)}`);
 	lines.push(`video_url: ${JSON.stringify(data.video_url)}`);
+	const resourceLine = buildResourceLine(data);
+	if (resourceLine) {
+		lines.push(resourceLine);
+	}
 	lines.push(...Object.values(buildVideoSourceLines(data)));
 	lines.push(`channel_name: ${JSON.stringify(data.channel_name)}`);
 	lines.push(`channel_username: ${JSON.stringify(data.channel_username || '')}`);
@@ -206,6 +255,7 @@ export function buildFrontmatter(data: FrontmatterData): string {
 	if (data.created && isFrontmatterDateValue(data.created)) {
 		lines.push(`created: ${data.created}`);
 	}
+	lines.push(...buildGeneratedLines(data.generated?.at));
 
 	for (const key of USER_FLAG_KEYS) {
 		lines.push(`${key}: false`);

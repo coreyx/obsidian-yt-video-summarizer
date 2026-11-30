@@ -90,7 +90,7 @@ None at this time.
 ### Frontmatter
 
 #### [MODIFY] `src/utils/frontmatter.ts`
-- [ ] **TASK-4:** Add the OKF fields to `FrontmatterData`, each with a doc comment:
+- [x] **TASK-4:** Add the OKF fields to `FrontmatterData`, each with a doc comment:
   - `description?: string`: the OKF one-line summary, which is not the YouTube description;
   - `resource?: string`;
   - `generated?: { at: string }`: `by` is always the constant `OKF_GENERATED_BY = 'tool:video-summarizer'`.
