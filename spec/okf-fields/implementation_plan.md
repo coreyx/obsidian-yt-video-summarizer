@@ -69,7 +69,7 @@ None at this time.
 ### Dates and times
 
 #### [MODIFY] `src/utils/dateTime.ts`
-- [ ] **TASK-1:** Add date and time helpers for `generated.at`:
+- [x] **TASK-1:** Add date and time helpers for `generated.at`:
   - `formatLocalDateTimeWithOffset(date: Date): string`: the `formatLocalDateTime()` value plus the computer's UTC offset for that moment, as `±HH:MM` (`+00:00` for UTC, never `Z`), from `date.getTimezoneOffset()`, so summer and winter time each get their own offset.
   - `noteCreatedMoment(creationTimeMs, now): Date`: the moment behind `created` (the file's creation time, or `now` when the file system reports none). `noteCreatedDateTime()` is rewritten to use it, with no change to its output.
   - `parseLocalDateTime(value: string): Date | undefined`: reads a `YYYY-MM-DDTHH:mm[:ss]` value as local time, and returns `undefined` for a bare date or anything else.
