@@ -121,7 +121,7 @@ None at this time.
 ### Wiring
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-8:** Write the fields from each command, only when `getAddOkfFields()` is on:
+- [x] **TASK-8:** Write the fields from each command, only when `getAddOkfFields()` is on:
   - **`buildSummaryNoteParts()`:**
     - Takes a new `describe` flag. When it's set and the provider has `describeVideo()`, it starts `describeVideo(transcriptText, transcript.title)` together with the summary, thumbnail and topic requests, and puts a non-empty result in `fmData.description`.
     - Sets `fmData.resource = url`.

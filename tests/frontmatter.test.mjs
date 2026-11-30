@@ -581,13 +581,14 @@ assert.strictEqual(noteCreatedDateTime(0, new Date(2026, 10, 26, 8, 0, 0)), '202
 assert.strictEqual(noteCreatedDateTime(undefined, new Date(2026, 10, 26, 8, 0, 0)), '2026-11-26T08:00:00');
 
 // 48.6: Every summary path and the transcript command take created from the note's file; nothing stamps "now".
-// The metadata refresh passes no created at all.
+// The metadata refresh passes no created at all. (`createdFrontmatter()` also writes the OKF `generated` time.)
 const mainSourceForCreated = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 assert(!mainSourceForCreated.includes('formatLocalDateTime(new Date())'));
 assert.deepStrictEqual(
-	[...mainSourceForCreated.matchAll(/noteCreatedDateTime\(([^)]*)\)/g)].map((match) => match[1]),
+	[...mainSourceForCreated.matchAll(/this\.createdFrontmatter\(([^)]*)\)/g)].map((match) => match[1]),
 	['targetFile.stat.ctime', 'existing.stat.ctime', 'summaryFile.stat.ctime', 'view?.file?.stat.ctime']
 );
+assert(/createdFrontmatter\(creationTimeMs[^)]*\)[^{]*\{\s*const moment = noteCreatedMoment\(creationTimeMs\);/.test(mainSourceForCreated));
 
 console.log('✓ published_at date and time and the created property passed');
 

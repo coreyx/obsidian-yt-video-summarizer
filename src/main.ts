@@ -9,7 +9,7 @@ import { FolderSuggestModal } from './ui/modals/FolderSuggestModal';
 import { BatchReportModal } from './ui/modals/BatchReportModal';
 import { BatchProgressTracker } from './utils/BatchProgressTracker';
 import { OperationProgress, shortenTitle } from './utils/OperationProgress';
-import { noteCreatedDateTime } from './utils/dateTime';
+import { formatLocalDateTime, formatLocalDateTimeWithOffset, noteCreatedMoment } from './utils/dateTime';
 import { adaptPromptForWikilinks, PromptService } from './services/prompt';
 import { SettingsManager } from './services/settingsManager';
 import { ProvidersFactory } from './services/providers/providersFactory';
@@ -40,6 +40,7 @@ import {
 	isMediaExtendedCompanionNote,
 	keepExtraFrontmatter,
 	MediaExtendedMetadata,
+	needsOkfDescription,
 	refreshMediaExtendedNoteContent,
 	sanitizeFileName,
 	stripWikilinksFromTechnicalTerms,
@@ -577,7 +578,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			// merge frontmatter instead, so existing tags are kept alongside any new ones.
 			progress.setStage('Writing note');
 			// The note already exists (the blank note, or the placeholder made at the start), so created is its file's creation time
-			fmData.created = noteCreatedDateTime(targetFile.stat.ctime);
+			Object.assign(fmData, this.createdFrontmatter(targetFile.stat.ctime));
 			await this.app.vault.process(targetFile, (current) =>
 				composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, this.noteTypeOptions(targetFile.path))
 			);
@@ -792,7 +793,11 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			progress.setStage('Fetching transcript');
 			const transcript = await this.youtubeService.fetchTranscript(url, 'en', this.settings.getYoutubeApiKey());
 			const thumbnailUrl = await YouTubeService.getAvailableThumbnailUrl(transcript.videoId);
-			const { bodyContent, fmData } = await this.buildSummaryNoteParts(transcript, url, thumbnailUrl, undefined, progress);
+			// A one-line `description` the note already has is never replaced, so don't ask the AI model for another
+			const describe = existing && this.settings.getAddOkfFields()
+				? needsOkfDescription(await this.app.vault.cachedRead(existing))
+				: true;
+			const { bodyContent, fmData } = await this.buildSummaryNoteParts(transcript, url, thumbnailUrl, undefined, progress, describe);
 			const body = addRelatedLink(bodyContent, file.path.replace(/\.md$/, ''));
 
 			progress.setStage('Writing note');
@@ -800,7 +805,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			if (existing) {
 				// Replace the body, merging the new frontmatter into the existing one (keeps added keys, merges tags).
 				// created is only added when the note has none.
-				fmData.created = noteCreatedDateTime(existing.stat.ctime);
+				Object.assign(fmData, this.createdFrontmatter(existing.stat.ctime));
 				await this.app.vault.process(existing, (current) => {
 					const existingFrontmatter = current.replace(/\r\n/g, '\n').match(/^---\n[\s\S]*?\n---/)?.[0];
 					return existingFrontmatter
@@ -813,7 +818,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 				const path = this.getAvailableNotePath(summaryFolder, sanitizeFileName(transcript.title));
 				// Created empty first so created can be read from the new file's own creation time
 				summaryFile = await this.app.vault.create(path, '');
-				fmData.created = noteCreatedDateTime(summaryFile.stat.ctime);
+				Object.assign(fmData, this.createdFrontmatter(summaryFile.stat.ctime));
 				await this.app.vault.process(summaryFile, () => `${buildFrontmatter(fmData)}\n\n${body}`);
 			}
 
@@ -831,13 +836,17 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	 * Builds a video summary note's body and frontmatter from a fetched transcript: runs the AI summary,
 	 * thumbnail text extraction, and topic inference, collects tags (title/description hashtags, YouTube tags,
 	 * AI topic tags, deduplicated), and renders the body. Throws if the AI summary fails.
+	 * With *Add OKF fields* on, it also sets `resource` and, when `describe` is set, asks for the OKF `description`
+	 * alongside the other requests. `created` and `generated` are set by the caller, from the note's file.
+	 * @param describe - Whether to ask for a `description` (false when the note being regenerated already has one).
 	 */
 	private async buildSummaryNoteParts(
 		transcript: TranscriptResponse,
 		url: string,
 		thumbnailUrl: string,
 		customPrompt?: string,
-		progress?: OperationProgress
+		progress?: OperationProgress,
+		describe = true
 	): Promise<{ bodyContent: string; fmData: FrontmatterData }> {
 		if (!this.provider) {
 			throw new Error('AI provider not initialized. Please check your settings.');
@@ -875,7 +884,24 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			return [];
 		})();
 
-		const [rawSummary, thumbnailText, topics] = await Promise.all([summaryPromise, thumbnailTextPromise, topicsPromise]);
+		const addOkfFields = this.settings.getAddOkfFields();
+		const descriptionPromise = (async (): Promise<string> => {
+			try {
+				if (addOkfFields && describe && this.provider?.describeVideo) {
+					return await this.provider.describeVideo(transcriptText, transcript.title);
+				}
+			} catch (e) {
+				console.warn('Failed to write the video description:', e);
+			}
+			return '';
+		})();
+
+		const [rawSummary, thumbnailText, topics, description] = await Promise.all([
+			summaryPromise,
+			thumbnailTextPromise,
+			topicsPromise,
+			descriptionPromise,
+		]);
 		const summary = this.settings.getLinkTechnicalTerms()
 			? rawSummary
 			: stripWikilinksFromTechnicalTerms(rawSummary);
@@ -927,9 +953,11 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			: undefined;
 		const fmData: FrontmatterData = {
 			type: this.settings.getNoteType().trim() || undefined,
+			description: description || undefined,
 			title: transcript.title,
 			video_url: url,
 			...videoSourceFrontmatter(url),
+			resource: addOkfFields ? url : undefined,
 			channel_name: transcript.author,
 			channel_username: transcript.channelUsername || '',
 			channel_url: transcript.channelUrl,
@@ -947,6 +975,19 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		};
 
 		return { bodyContent, fmData };
+	}
+
+	/**
+	 * The `created` value for a note, from its file's creation time, and with *Add OKF fields* on the OKF
+	 * `generated` mapping for the same moment, with the UTC offset (see `noteCreatedMoment()`).
+	 * @param creationTimeMs - The file's creation time (`TFile.stat.ctime`), or `undefined` when there's no file.
+	 */
+	private createdFrontmatter(creationTimeMs: number | undefined): Pick<FrontmatterData, 'created' | 'generated'> {
+		const moment = noteCreatedMoment(creationTimeMs);
+		return {
+			created: formatLocalDateTime(moment),
+			generated: this.settings.getAddOkfFields() ? { at: formatLocalDateTimeWithOffset(moment) } : undefined,
+		};
 	}
 
 	/**
@@ -1698,6 +1739,8 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			// Keep the note's own URL (it may carry playlist parameters)
 			video_url: url,
 			...videoSourceFrontmatter(url),
+			// Refreshing only adds the OKF `resource`; `description` and `generated` come from summarizing
+			resource: this.settings.getAddOkfFields() ? url : undefined,
 			channel_name: metadata.author,
 			channel_username: metadata.channelUsername || '',
 			channel_url: metadata.channelUrl,
@@ -1923,8 +1966,9 @@ export class YouTubeSummarizerPlugin extends Plugin {
 				playlist_id: playlist?.id,
 				playlist_index: playlist?.index,
 				playlist_count: playlist?.count,
+				resource: this.settings.getAddOkfFields() ? url : undefined,
 				// The transcript goes into the open note, so created is that file's creation time
-				created: noteCreatedDateTime(view?.file?.stat.ctime),
+				...this.createdFrontmatter(view?.file?.stat.ctime),
 			};
 
 			const isEditorEmpty = editor.getValue().trim() === '';
