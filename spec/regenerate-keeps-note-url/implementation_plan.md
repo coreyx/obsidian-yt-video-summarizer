@@ -36,7 +36,7 @@ None at this time.
 ### Tests
 
 #### [MODIFY] `tests/summary-note.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-3:** Add Test 60, using made-up video IDs:
+- [x] **TASK-3:** Add Test 60, using made-up video IDs:
   - **`regeneratedNoteUrl()`:**
     - keeps a `youtu.be` URL, a `watch?v=` URL with `&list=` and `&t=` parameters, and an `m.youtube.com` URL for the same video;
     - falls back for `undefined`, a number, an empty string, a non-YouTube URL and a different video's URL;

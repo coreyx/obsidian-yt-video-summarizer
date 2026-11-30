@@ -376,3 +376,32 @@ assert(mainSource.includes("await replaceInNote(this.app, sourceFile, `${linkPre
 assert(!/vault\.process\(sourceFile,/.test(mainSource));
 
 console.log('✓ Summary link update against unsaved editor content passed');
+
+// Test 60: A summary note regenerated from a Media Extended note keeps its own video_url
+console.log('Testing the URL a regenerated summary note keeps...');
+const { regeneratedNoteUrl } = await loadSource('src/utils/summaryNote.ts');
+const regenVideoId = 'abc123def45';
+const regenFallback = `https://www.youtube.com/watch?v=${regenVideoId}`;
+
+// 60.1: The note's own YouTube URL for the same video is kept, in any of its forms
+for (const own of [
+	`https://youtu.be/${regenVideoId}`,
+	`https://www.youtube.com/watch?v=${regenVideoId}&list=PLexample0001&t=42s`,
+	`https://m.youtube.com/watch?v=${regenVideoId}`,
+]) {
+	assert.strictEqual(regeneratedNoteUrl(own, regenFallback, regenVideoId), own);
+}
+assert.strictEqual(regeneratedNoteUrl(`  https://youtu.be/${regenVideoId} `, regenFallback, regenVideoId), `https://youtu.be/${regenVideoId}`);
+
+// 60.2: Anything else falls back to the URL the summary is regenerated from
+for (const other of [undefined, null, 42, '', '   ', 'https://vimeo.com/76979871', 'https://youtu.be/zzzzzzzzzzz']) {
+	assert.strictEqual(regeneratedNoteUrl(other, regenFallback, regenVideoId), regenFallback, String(other));
+}
+
+// 60.3: Regenerating reads the existing note's video_url and builds the note from it; a new note uses the Media Extended URL
+assert(mainSource.includes('regeneratedNoteUrl(this.app.metadataCache.getFileCache(existing)?.frontmatter?.video_url, url, videoId)'));
+assert(/const noteUrl = existing\s*\?\s*regeneratedNoteUrl\([^;]*?, url, videoId\)\s*:\s*url;/.test(mainSource));
+assert(mainSource.includes('await this.buildSummaryNoteParts(transcript, noteUrl, thumbnailUrl, undefined, progress, describe)'));
+assert(mainSource.includes("await this.youtubeService.fetchTranscript(url, 'en', this.settings.getYoutubeApiKey());"));
+
+console.log('✓ URL a regenerated summary note keeps passed');
