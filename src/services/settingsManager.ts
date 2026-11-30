@@ -19,6 +19,7 @@ import {
     DEFAULT_NOTE_TYPE_OVERWRITE,
     DEFAULT_ADD_OKF_FIELDS,
     DEFAULT_MEDIA_EXTENDED_NOTE_TYPE,
+    DEFAULT_DESCRIBE_MEDIA_EXTENDED_NOTES,
     DEFAULT_INCLUDE_TITLE_IN_BODY,
     DEFAULT_LINK_TECHNICAL_TERMS,
     DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -66,6 +67,7 @@ export class SettingsManager implements PluginSettings {
             noteTypeOverwrite: DEFAULT_NOTE_TYPE_OVERWRITE,
             addOkfFields: DEFAULT_ADD_OKF_FIELDS,
             mediaExtendedNoteType: DEFAULT_MEDIA_EXTENDED_NOTE_TYPE,
+            describeMediaExtendedNotes: DEFAULT_DESCRIBE_MEDIA_EXTENDED_NOTES,
             includeTitleInBody: DEFAULT_INCLUDE_TITLE_IN_BODY,
             linkTechnicalTerms: DEFAULT_LINK_TECHNICAL_TERMS,
             dumpTranscriptInSummary: DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -114,6 +116,7 @@ export class SettingsManager implements PluginSettings {
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
                 addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
                 mediaExtendedNoteType: rawSettings.mediaExtendedNoteType ?? this.settings.mediaExtendedNoteType,
+                describeMediaExtendedNotes: rawSettings.describeMediaExtendedNotes ?? this.settings.describeMediaExtendedNotes,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -164,6 +167,7 @@ export class SettingsManager implements PluginSettings {
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
                 addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
                 mediaExtendedNoteType: rawSettings.mediaExtendedNoteType ?? this.settings.mediaExtendedNoteType,
+                describeMediaExtendedNotes: rawSettings.describeMediaExtendedNotes ?? this.settings.describeMediaExtendedNotes,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -517,6 +521,19 @@ export class SettingsManager implements PluginSettings {
 
     updateMediaExtendedNoteType(value: string): void {
         this.settings.mediaExtendedNoteType = value;
+        this.saveData();
+    }
+
+    /**
+     * Whether a Media Extended note that gets no one-line `description` copied from its summary note gets one
+     * written by an AI request. Only used with *Add OKF fields* on.
+     */
+    getDescribeMediaExtendedNotes(): boolean {
+        return this.settings.describeMediaExtendedNotes ?? DEFAULT_DESCRIBE_MEDIA_EXTENDED_NOTES;
+    }
+
+    updateDescribeMediaExtendedNotes(value: boolean): void {
+        this.settings.describeMediaExtendedNotes = value;
         this.saveData();
     }
 

@@ -78,7 +78,7 @@ None at this time.
 ### Settings
 
 #### [MODIFY] `src/types.ts`, `src/defaults.ts`, `src/services/settingsManager.ts`
-- [ ] **TASK-4:** Add the `describeMediaExtendedNotes` setting:
+- [x] **TASK-4:** Add the `describeMediaExtendedNotes` setting:
   - `DEFAULT_DESCRIBE_MEDIA_EXTENDED_NOTES = true`;
   - in the defaults and both load branches;
   - `getDescribeMediaExtendedNotes()` and `updateDescribeMediaExtendedNotes(value)`, in `PluginSettings` too.

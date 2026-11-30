@@ -60,6 +60,8 @@ export interface StoredSettings {
 	addOkfFields?: boolean;
 	/** Value of the `type` property in Media Extended notes; blank leaves the property out */
 	mediaExtendedNoteType?: string;
+	/** With OKF fields on, write a missing one-line `description` in Media Extended notes by AI when none can be copied */
+	describeMediaExtendedNotes?: boolean;
 	includeTitleInBody?: boolean;
 	linkTechnicalTerms?: boolean;
 	dumpTranscriptInSummary?: boolean;
@@ -171,6 +173,9 @@ export interface PluginSettings {
 
 	getMediaExtendedNoteType(): string;
 	updateMediaExtendedNoteType(value: string): void;
+
+	getDescribeMediaExtendedNotes(): boolean;
+	updateDescribeMediaExtendedNotes(value: boolean): void;
 
 	getIncludeTitleInBody(): boolean;
 	updateIncludeTitleInBody(value: boolean): void;
