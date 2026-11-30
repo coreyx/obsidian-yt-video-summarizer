@@ -62,7 +62,7 @@ None at this time.
   - in `PluginSettings` too.
 
 #### [MODIFY] `src/ui/settings.ts`
-- [ ] **TASK-4:** Add a *Media Extended note type* text field under *Media Extended notes*, after *Media Extended notes folder*.
+- [x] **TASK-4:** Add a *Media Extended note type* text field under *Media Extended notes*, after *Media Extended notes folder*.
   - Placeholder: `Video`. The value is saved trimmed.
   - Description: "The value written to the `type` property at the top of Media Extended notes. Leave it blank to leave `type` out. A `type` a note already has is never replaced."
 

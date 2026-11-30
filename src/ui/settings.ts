@@ -465,6 +465,19 @@ export class SettingsTab extends PluginSettingTab {
                     })
             );
 
+        // Value of the `type` property in Media Extended notes
+        new Setting(containerEl)
+            .setName('Media Extended note type')
+            .setDesc('The value written to the `type` property at the top of Media Extended notes (defaults to "Video"). Leave it blank to leave `type` out. A `type` a note already has is never replaced.')
+            .addText(text =>
+                text
+                    .setPlaceholder('Video')
+                    .setValue(this.settings.getMediaExtendedNoteType())
+                    .onChange(async (value) => {
+                        await this.settings.updateMediaExtendedNoteType(value.trim());
+                    })
+            );
+
         new Setting(containerEl)
             .setName('Note contents')
             .setDesc('What goes into new Media Extended notes, however they are created')
