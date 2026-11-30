@@ -1,6 +1,6 @@
 import { Editor } from 'obsidian';
 import { TranscriptLine } from '../types';
-import { isFrontmatterDateValue } from './dateTime';
+import { formatLocalDateTimeWithOffset, isFrontmatterDateValue, parseLocalDateTime } from './dateTime';
 import { isYouTubeVideoUrl, videoHost, videoPlatform } from './videoPlatform';
 
 export interface FrontmatterData {
@@ -210,6 +210,23 @@ function buildGeneratedLines(at: string | undefined): string[] {
 }
 
 /**
+ * Inserts lines right after a top-level property, past its indented or list lines if it has a block value.
+ * @returns Whether the property was found (nothing is inserted when it wasn't).
+ */
+function insertAfterKey(lines: string[], key: string, toInsert: string[]): boolean {
+	const index = lines.findIndex((line) => line.startsWith(`${key}:`));
+	if (index === -1) {
+		return false;
+	}
+	let end = index + 1;
+	while (end < lines.length && (/^\s+\S/.test(lines[end]) || /^-(\s|$)/.test(lines[end]))) {
+		end++;
+	}
+	lines.splice(end, 0, ...toInsert);
+	return true;
+}
+
+/**
  * Builds a YAML frontmatter string from structured metadata.
  */
 export function buildFrontmatter(data: FrontmatterData): string {
@@ -316,6 +333,18 @@ export function hasLegacyDescription(content: string): boolean {
 }
 
 /**
+ * Tells whether regenerating a note's summary should ask the AI model for an OKF `description`: the note has no
+ * `description`, or only one from before 1.23.0 (see `hasLegacyDescription()`), which may be renamed to
+ * `video_description` and leave room for one. A one-line `description` the note has is never replaced, so asking
+ * for another would be a wasted request.
+ * @param content - The note's full text.
+ */
+export function needsOkfDescription(content: string): boolean {
+	const yaml = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+	return yaml === undefined || !/^description:/m.test(yaml) || hasLegacyDescription(content);
+}
+
+/**
  * Merges new frontmatter metadata into an existing raw YAML string.
  * Preserves other frontmatter properties and merges tags (unless excludeTags is true).
  * New topics replace the note's `topic` list; when no topics are given, the existing list is kept.
@@ -325,6 +354,9 @@ export function hasLegacyDescription(content: string): boolean {
  * without `video_description`; see `isLegacyDescriptionValue()`). Any other `description` is kept unchanged.
  * A non-blank `data.type` is added as the first line of a note without `type`. A `type` the note already has is
  * replaced in place only with `options.overwriteType`, and kept as it is otherwise.
+ * The OKF fields are only ever added, never changed: `description` after `type` (or first) when no `description`
+ * is left after the merge, `resource` after `video_url`, and `generated` after `created`, with `at` read from
+ * the note's own `created` date and time when it has one.
  */
 export function mergeFrontmatter(
 	rawYaml: string,
@@ -369,6 +401,10 @@ export function mergeFrontmatter(
 	if (typeof data.playlist_count === 'number') {
 		targetKeys['playlist_count'] = `playlist_count: ${data.playlist_count}`;
 	}
+
+	// The OKF `resource` is only ever added, right after `video_url`; a note's own `resource` passes through untouched
+	const resourceLine = buildResourceLine(data) ?? '';
+	const addResource = resourceLine !== '' && !existingKeyNames.has('resource');
 
 	// Topics are a fixed-size AI answer, so fresh ones replace the old list instead of merging like tags
 	const topicLines = buildTopicLines(data.topic);
@@ -482,6 +518,9 @@ export function mergeFrontmatter(
 				newLines.push(targetKeys[key]);
 				updatedKeys.add(key);
 				if (key === 'video_url') {
+					if (addResource) {
+						newLines.push(resourceLine);
+					}
 					for (const [sourceKey, sourceLine] of Object.entries(videoSourceLines)) {
 						if (!existingKeyNames.has(sourceKey)) {
 							newLines.push(sourceLine);
@@ -501,16 +540,40 @@ export function mergeFrontmatter(
 		newLines.unshift(typeLine);
 	}
 
+	// The OKF `description` goes after `type`, as in new notes. A `description` still left after the loop (the
+	// note's own, or one from before 1.23.0 that wasn't renamed) is kept, so a second one is never added.
+	const descriptionLine = buildDescriptionLine(data);
+	if (descriptionLine && !newLines.some((line) => /^description:/.test(line))) {
+		if (!insertAfterKey(newLines, 'type', [descriptionLine])) {
+			newLines.unshift(descriptionLine);
+		}
+	}
+
 	// Add any target keys that were not present in the original frontmatter
 	for (const [key, line] of Object.entries(targetKeys)) {
 		if (!updatedKeys.has(key)) {
 			newLines.push(line);
+			if (key === 'video_url' && addResource) {
+				newLines.push(resourceLine);
+			}
 		}
 	}
 
 	// `created` records when the note was first summarized, so a value the note already has is never replaced
 	if (data.created && isFrontmatterDateValue(data.created) && !existingKeys.has('created')) {
 		newLines.push(`created: ${data.created}`);
+	}
+
+	// The OKF `generated` goes after `created` and names the same moment. A note that already has a `created`
+	// date and time keeps it, so `generated.at` is read from that value rather than from `data.generated.at`.
+	if (data.generated?.at && !existingKeyNames.has('generated')) {
+		const existingCreated = lines.find((line) => /^created:/.test(line))
+			?.replace(/^created:/, '').trim().replace(/^["']|["']$/g, '');
+		const createdMoment = existingCreated ? parseLocalDateTime(existingCreated) : undefined;
+		const generatedLines = buildGeneratedLines(createdMoment ? formatLocalDateTimeWithOffset(createdMoment) : data.generated.at);
+		if (!insertAfterKey(newLines, 'created', generatedLines)) {
+			newLines.push(...generatedLines);
+		}
 	}
 
 	// Add the user's checkbox properties if the note doesn't have them yet; existing values are kept

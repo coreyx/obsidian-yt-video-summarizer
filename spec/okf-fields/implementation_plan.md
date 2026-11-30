@@ -96,7 +96,7 @@ None at this time.
   - `generated?: { at: string }`: `by` is always the constant `OKF_GENERATED_BY = 'tool:video-summarizer'`.
 
   `buildFrontmatter()` writes each field that's set, in the places listed in *User Review Required*. The new private builders are `buildDescriptionLine()` (with `yamlListValue()`), `buildResourceLine()` and `buildGeneratedLines()`. With none of the fields set, the output is unchanged.
-- [ ] **TASK-5:** Teach `mergeFrontmatter()` to add each OKF field only when the note doesn't have the key, and never change an existing one:
+- [x] **TASK-5:** Teach `mergeFrontmatter()` to add each OKF field only when the note doesn't have the key, and never change an existing one:
   - **`description`:** added only when no `description` line is left after the merge (see *Older notes*). It goes after the note's `type` line, or first.
   - **`resource`:** goes after the note's `video_url`.
   - **`generated`:** goes after the note's `created`, or where `created` is appended.
