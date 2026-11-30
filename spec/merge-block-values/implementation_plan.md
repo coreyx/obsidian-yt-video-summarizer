@@ -33,7 +33,7 @@ None at this time.
 ### Tests
 
 #### [MODIFY] `tests/frontmatter.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-2:** Add Test 59, using made-up values only:
+- [x] **TASK-2:** Add Test 59, using made-up values only:
   - A `thumbnail_text: |-` block is replaced by the new one-line value with no orphaned lines. The result parses as YAML, with the expected value, through `mergeFrontmatter()` and through `updateNoteContentWithFrontmatter()` with `excludeTags`, as *Refresh video metadata* calls it.
   - A `title: >-` folded block and a `channel_name:` value given as an indented list are replaced the same way.
   - A block value with blank lines inside it is dropped completely.

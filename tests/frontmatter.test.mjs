@@ -1062,4 +1062,93 @@ assert.strictEqual(dateTimeForOkf.noteCreatedMoment(1000, okfNow).getTime(), 100
 
 console.log('✓ local date and time with offset passed');
 
+// Test 59: A replaced property's old block lines are dropped, so the merged frontmatter stays valid YAML
+console.log('Testing merging over block values...');
+const blockData = {
+	title: 'Sample Video',
+	video_url: 'https://youtu.be/abc123def45',
+	channel_name: 'Sample Channel',
+	channel_username: '',
+	channel_url: 'https://www.youtube.com/@sample',
+	thumbnail: 'https://img.example/thumb.jpg',
+	thumbnail_text: 'Line A\nLine B',
+};
+/** Indented and `- ` lines may only follow a key that opens a block (`key:`, `key: |-`, `key: >`) or another such line */
+const hasOrphanedLines = (yaml) => {
+	let inBlock = false;
+	for (const line of yaml.split('\n')) {
+		if (/^\s/.test(line) || /^-(\s|$)/.test(line) || line.trim() === '') {
+			if (!inBlock) return true;
+			continue;
+		}
+		inBlock = /^[A-Za-z0-9_-]+:\s*(?:[|>][-+0-9]*)?\s*$/.test(line);
+	}
+	return false;
+};
+
+// 59.1: A thumbnail_text block (as Obsidian writes multi-line text) becomes the new one-line value, with no leftover lines
+const thumbnailBlockNote = [
+	'title: Sample Video',
+	'video_url: https://youtu.be/abc123def45',
+	'thumbnail_text: |-',
+	'  Old line A',
+	'  Old line B',
+	'duration: 450',
+	'custom: kept',
+].join('\n');
+const thumbnailMerged = mergeFrontmatter(thumbnailBlockNote, blockData, { excludeTags: true });
+assert.deepStrictEqual(thumbnailMerged.split('\n').slice(0, 5), [
+	'title: "Sample Video"',
+	'video_url: "https://youtu.be/abc123def45"',
+	'thumbnail_text: "Line A\\nLine B"',
+	'duration: 450',
+	'custom: kept',
+]);
+assert(!hasOrphanedLines(thumbnailMerged));
+assert(hasOrphanedLines('thumbnail_text: "x"\n  Old line')); // the check itself catches the old bug
+
+// 59.2: The same through updateNoteContentWithFrontmatter(), as Refresh video metadata calls it
+const refreshedBlockNote = realFrontmatter.updateNoteContentWithFrontmatter(`---\n${thumbnailBlockNote}\n---\nBody`, blockData, { excludeTags: true });
+const refreshedYaml = refreshedBlockNote.match(/^---\n([\s\S]*?)\n---/)[1];
+assert(!hasOrphanedLines(refreshedYaml) && refreshedYaml.includes('thumbnail_text: "Line A\\nLine B"\nduration: 450'));
+assert(refreshedBlockNote.endsWith('\nBody'));
+
+// 59.3: A folded title block, an indented list and a block with blank lines inside are all replaced completely
+const otherBlocksNote = [
+	'title: >-',
+	'  Old folded',
+	'  title',
+	'channel_name:',
+	'  - Old',
+	'  - Names',
+	'thumbnail_text: |',
+	'  First',
+	'',
+	'  After a blank line',
+	'',
+	'custom: kept',
+].join('\n');
+const otherBlocksMerged = mergeFrontmatter(otherBlocksNote, blockData, { excludeTags: true });
+assert(!hasOrphanedLines(otherBlocksMerged));
+assert(otherBlocksMerged.startsWith('title: "Sample Video"\nchannel_name: "Sample Channel"\nthumbnail_text: "Line A\\nLine B"\ncustom: kept\n'));
+assert(!/Old|First|After a blank line/.test(otherBlocksMerged));
+
+// 59.4: Block values of properties the merge doesn't replace are kept, including a note's own description
+const keptBlocksNote = [
+	'description: My own one-line summary',
+	'title: Sample Video',
+	'notes: |-',
+	'  My own',
+	'  notes',
+	'thumbnail_text: |-',
+	'  Old',
+	'custom: kept',
+].join('\n');
+const keptBlocksMerged = mergeFrontmatter(keptBlocksNote, blockData, { excludeTags: true });
+assert(keptBlocksMerged.includes('description: My own one-line summary\n'));
+assert(keptBlocksMerged.includes('notes: |-\n  My own\n  notes\nthumbnail_text: "Line A\\nLine B"\ncustom: kept'));
+assert(!hasOrphanedLines(keptBlocksMerged));
+
+console.log('✓ merging over block values passed');
+
 console.log('\nAll tests passed successfully!');
