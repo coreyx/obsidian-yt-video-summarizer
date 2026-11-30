@@ -478,6 +478,18 @@ export class SettingsTab extends PluginSettingTab {
                     })
             );
 
+        // Writing a missing one-line description in Media Extended notes
+        new Setting(containerEl)
+            .setName('Describe Media Extended notes')
+            .setDesc('With Add OKF fields on, give new and rebuilt Media Extended notes a one-line `description`. It\'s copied from the video\'s summary note when that has one; otherwise it\'s written by one extra, small AI request (on by default).')
+            .addToggle(toggle =>
+                toggle
+                    .setValue(this.settings.getDescribeMediaExtendedNotes())
+                    .onChange(async (value) => {
+                        await this.settings.updateDescribeMediaExtendedNotes(value);
+                    })
+            );
+
         new Setting(containerEl)
             .setName('Note contents')
             .setDesc('What goes into new Media Extended notes, however they are created')

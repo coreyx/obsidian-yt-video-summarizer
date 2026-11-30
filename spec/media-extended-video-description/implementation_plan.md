@@ -84,7 +84,7 @@ None at this time.
   - `getDescribeMediaExtendedNotes()` and `updateDescribeMediaExtendedNotes(value)`, in `PluginSettings` too.
 
 #### [MODIFY] `src/ui/settings.ts`
-- [ ] **TASK-5:** Add a *Describe Media Extended notes* toggle under *Media Extended notes*, after *Media Extended note type*.
+- [x] **TASK-5:** Add a *Describe Media Extended notes* toggle under *Media Extended notes*, after *Media Extended note type*.
   - Description: "With Add OKF fields on, give new and rebuilt Media Extended notes a one-line `description`. It's copied from the video's summary note when that has one; otherwise it's written by one extra, small AI request (on by default)."
 
 ### Wiring
