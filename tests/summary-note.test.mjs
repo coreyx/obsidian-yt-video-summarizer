@@ -405,3 +405,19 @@ assert(mainSource.includes('await this.buildSummaryNoteParts(transcript, noteUrl
 assert(mainSource.includes("await this.youtubeService.fetchTranscript(url, 'en', this.settings.getYoutubeApiKey());"));
 
 console.log('✓ URL a regenerated summary note keeps passed');
+
+// Test 64: oneLineDescription() reads a note's one-line description to copy, and nothing else
+console.log('Testing oneLineDescription...');
+const { oneLineDescription } = await loadSource('src/utils/summaryNote.ts');
+assert.strictEqual(oneLineDescription({ description: 'Explains HTTP caching' }, '---\ndescription: Explains HTTP caching\n---\n'), 'Explains HTTP caching');
+assert.strictEqual(oneLineDescription({ description: 'Shows a melody: arranging' }, '---\ndescription: "Shows a melody: arranging"\n---\n'), 'Shows a melody: arranging');
+assert.strictEqual(oneLineDescription({ description: '  Padded  ' }, '---\ndescription: "  Padded  "\n---\n'), 'Padded');
+assert.strictEqual(oneLineDescription({ description: 'Old\ntext' }, '---\ndescription: |-\n  Old\n  text\n---\n'), undefined);
+assert.strictEqual(oneLineDescription({ description: 'Old' }, '---\ndescription: |-\n  Old\n---\n'), undefined); // old form, even on one line
+assert.strictEqual(oneLineDescription({ description: '' }, '---\ndescription: ""\n---\n'), undefined);
+assert.strictEqual(oneLineDescription({ description: 'a\nb' }, '---\ndescription: "a\\nb"\n---\n'), undefined);
+assert.strictEqual(oneLineDescription({ description: ['a'] }, '---\ndescription:\n  - a\n---\n'), undefined);
+assert.strictEqual(oneLineDescription({ title: 'T' }, '---\ntitle: T\n---\n'), undefined);
+assert.strictEqual(oneLineDescription(undefined, ''), undefined);
+
+console.log('✓ oneLineDescription passed');

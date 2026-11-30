@@ -292,3 +292,14 @@ assert.strictEqual(mediaTypeSettings.manager.getMediaExtendedNoteType(), 'Talk')
 assert.strictEqual(mediaTypeSettings.lastSaved().mediaExtendedNoteType, 'Talk');
 
 console.log('✓ Media Extended note type setting passed');
+
+// Test 65: The Describe Media Extended notes setting is on by default, loads a saved value, and saves changes
+console.log('Testing the Describe Media Extended notes setting...');
+assert.strictEqual((await loadSettingsManager(null)).manager.getDescribeMediaExtendedNotes(), true);
+const describeSettings = await loadSettingsManager({ settings: { describeMediaExtendedNotes: false } });
+assert.strictEqual(describeSettings.manager.getDescribeMediaExtendedNotes(), false);
+describeSettings.manager.updateDescribeMediaExtendedNotes(true);
+assert.strictEqual(describeSettings.manager.getDescribeMediaExtendedNotes(), true);
+assert.strictEqual(describeSettings.lastSaved().describeMediaExtendedNotes, true);
+
+console.log('✓ Describe Media Extended notes setting passed');

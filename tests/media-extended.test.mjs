@@ -781,3 +781,79 @@ assert(meOkfMain.includes('keepExtraFrontmatter(existingContent, noteContent, th
 assert(/type: this\.settings\.getMediaExtendedNoteType\(\)\.trim\(\) \|\| undefined,\s*resource: this\.settings\.getAddOkfFields\(\),/.test(meOkfMain));
 
 console.log('✓ type and resource in Media Extended notes passed');
+
+// Test 63: Media Extended notes keep the video's text in video_description, leaving description for a one-line summary
+console.log('Testing the description in Media Extended notes...');
+const meDesc = await loadSource('src/utils/frontmatter.ts');
+const { frontmatterVideoDescription: meDescRead } = await loadSource('src/utils/summaryNote.ts');
+const meDescUrl = 'https://www.youtube.com/watch?v=abc123def45';
+const meDescMeta = {
+	mxUid: 'exampleuid0002',
+	videoId: 'abc123def45',
+	title: 'Example Video',
+	description: 'New video text.',
+	creator: 'Example Channel',
+	cover: 'https://img.example/cover.jpg',
+	aspectRatio: '16 / 9',
+};
+
+// 63.1: New notes write video_description (a block, or "" with no text) and no description without okfDescription
+const meDescNew = meDesc.buildMediaExtendedFrontmatter(meDescMeta);
+assert(meDescNew.includes('\ntitle: Example Video\nvideo_description: |-\n  New video text.\ncreator: '));
+assert(!/^description:/m.test(meDescNew));
+const meDescNone = meDesc.buildMediaExtendedFrontmatter({ ...meDescMeta, description: '' });
+assert(meDescNone.includes('\nvideo_description: ""\n') && !/^description:/m.test(meDescNone));
+
+// 63.2: okfDescription goes after type (or first), quoted only when YAML needs it
+assert(meDesc.buildMediaExtendedFrontmatter({ ...meDescMeta, type: 'Video', okfDescription: 'Explains HTTP caching' })
+	.startsWith('---\ntype: Video\ndescription: Explains HTTP caching\nmx-uid: '));
+assert(meDesc.buildMediaExtendedFrontmatter({ ...meDescMeta, okfDescription: 'Shows a melody: arranging #music' })
+	.startsWith('---\ndescription: "Shows a melody: arranging #music"\nmx-uid: '));
+
+// 63.3: Refresh renames an old-form block or empty description in place, and adds no one-line description
+const meDescOld = (value) => `---\nmx-uid: exampleuid0002\nvideo: ${meDescUrl}\ntitle: Old Title\ndescription: ${value}\ncreator: Example Channel\ncustom: kept\n---\nBody`;
+for (const value of ['|-\n  Old video text.', '""', '']) {
+	const refreshed = meDesc.refreshMediaExtendedNoteContent(meDescOld(value), meDescMeta);
+	assert(refreshed.includes('\ntitle: Example Video\nvideo_description: |-\n  New video text.\ncreator: '), JSON.stringify(value));
+	assert(!/^description:/m.test(refreshed) && refreshed.includes('\ncustom: kept\n') && refreshed.endsWith('\n---\nBody'), JSON.stringify(value));
+}
+assert.strictEqual(meDesc.renameLegacyMediaExtendedDescription('title: T\ndescription: |-\n  Text'), 'title: T\nvideo_description: |-\n  Text');
+assert.strictEqual(meDesc.renameLegacyMediaExtendedDescription('description: My summary'), 'description: My summary');
+assert.strictEqual(meDesc.renameLegacyMediaExtendedDescription('description: |-\n  A\nvideo_description: B'), 'description: |-\n  A\nvideo_description: B');
+
+// 63.4: A note with video_description has it updated and its one-line description kept
+const meDescBoth = `---\ndescription: My summary\nmx-uid: exampleuid0002\nvideo: ${meDescUrl}\ntitle: Old Title\nvideo_description: |-\n  Old video text.\ncreator: Example Channel\n---\nBody`;
+const meDescBothRefreshed = meDesc.refreshMediaExtendedNoteContent(meDescBoth, { ...meDescMeta, okfDescription: 'Other' });
+assert(meDescBothRefreshed.startsWith('---\ndescription: My summary\nmx-uid: '));
+assert(meDescBothRefreshed.includes('\nvideo_description: |-\n  New video text.\ncreator: ') && !meDescBothRefreshed.includes('Other'));
+
+// 63.5: A one-line description without video_description is kept, and video_description goes after title
+const meDescOneLine = meDesc.refreshMediaExtendedNoteContent(meDescOld('My summary'), meDescMeta);
+assert(meDescOneLine.includes('\ntitle: Example Video\nvideo_description: |-\n  New video text.\ndescription: My summary\ncreator: '));
+
+// 63.6: Rebuilding adds a missing one-line description after type, and never replaces one the note has
+const meDescFresh = meDesc.buildMediaExtendedNote({ ...meDescMeta, type: 'Video', okfDescription: 'Explains HTTP caching' }, '', undefined, { includeDescription: true });
+const meDescRebuilt = meDesc.keepExtraFrontmatter(meDescOld('|-\n  Old video text.'), meDescFresh, { type: 'Video', okfDescription: 'Explains HTTP caching' });
+assert(meDescRebuilt.startsWith('---\ntype: Video\ndescription: Explains HTTP caching\nmx-uid: exampleuid0002\n'));
+assert(meDescRebuilt.includes('\ntitle: Example Video\nvideo_description: |-\n  New video text.\ncreator: '));
+const meDescKept = meDesc.keepExtraFrontmatter(meDescOld('My summary'), meDescFresh, { type: 'Video', okfDescription: 'Explains HTTP caching' });
+assert(meDescKept.includes('description: My summary') && !meDescKept.includes('Explains HTTP caching'));
+
+// 63.7: The body's Description section still uses the video's own text
+assert(meDescFresh.includes('# Description\n\nNew video text.'));
+
+// 63.8: Readers take the video's text from old and new Media Extended notes, never a one-line description
+assert.strictEqual(meDescRead({ video_description: 'New video text.', description: 'My summary' }, meDescBoth), 'New video text.');
+assert.strictEqual(meDescRead({ description: 'Old video text.' }, meDescOld('|-\n  Old video text.')), 'Old video text.');
+assert.strictEqual(meDescRead({ description: 'My summary' }, meDescOld('My summary')), undefined);
+
+// 63.9: main.ts copies first (same-run summary, then the source note) and asks the AI model last, behind both settings
+const meDescMain = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+assert(meDescMain.includes('this.createMediaExtendedCompanionNote(transcript, targetFile, mediaExtendedOptions, undefined, fmData.description)'));
+const meDescChooser = meDescMain.slice(meDescMain.indexOf('private async mediaExtendedOkfDescription('), meDescMain.indexOf("console.warn('Failed to write the Media Extended note description:'"));
+const meDescOrder = ['if (!this.settings.getAddOkfFields())', '!needsOkfDescription(existingContent)', 'knownDescription?.trim()', 'oneLineDescription(', 'this.settings.getDescribeMediaExtendedNotes()', 'this.provider.describeVideo('];
+assert(meDescOrder.every((step) => meDescChooser.includes(step)), 'every step is in mediaExtendedOkfDescription()');
+assert.deepStrictEqual([...meDescOrder].sort((a, b) => meDescChooser.indexOf(a) - meDescChooser.indexOf(b)), meDescOrder);
+assert(meDescMain.includes('const okfDescription = await this.mediaExtendedOkfDescription(transcript, originalFile, existingContent, knownDescription);'));
+
+console.log('✓ description in Media Extended notes passed');

@@ -104,7 +104,7 @@ None at this time.
 ### Tests and docs
 
 #### [MODIFY] `tests/media-extended.test.mjs`, `tests/summary-note.test.mjs`, `tests/settings.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-7:** Add tests, using made-up values only:
+- [x] **TASK-7:** Add tests, using made-up values only:
   - **Test 63, the Media Extended description** (`tests/media-extended.test.mjs`):
     - **New notes:** `video_description` replaces `description`, as a `|-` block or `""`, and no `description` without `okfDescription`.
     - **`okfDescription`:** written after `type` (or first), quoted only when YAML needs it.
