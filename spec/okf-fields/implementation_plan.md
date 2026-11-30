@@ -108,7 +108,7 @@ None at this time.
 ### Settings
 
 #### [MODIFY] `src/types.ts`, `src/defaults.ts`, `src/services/settingsManager.ts`
-- [ ] **TASK-6:** Add the `addOkfFields` setting:
+- [x] **TASK-6:** Add the `addOkfFields` setting:
   - in StoredSettings: `addOkfFields?: boolean`;
   - `DEFAULT_ADD_OKF_FIELDS = false`;
   - in the defaults and both load branches;

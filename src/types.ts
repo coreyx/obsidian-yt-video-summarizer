@@ -56,6 +56,8 @@ export interface StoredSettings {
 	/** Value of the `type` property in summary notes; blank leaves the property out */
 	noteType?: string;
 	noteTypeOverwrite?: NoteTypeOverwrite;
+	/** Add the OKF `description`, `resource` and `generated` properties to summary notes */
+	addOkfFields?: boolean;
 	includeTitleInBody?: boolean;
 	linkTechnicalTerms?: boolean;
 	dumpTranscriptInSummary?: boolean;
@@ -161,6 +163,9 @@ export interface PluginSettings {
 
 	getNoteTypeOverwrite(): NoteTypeOverwrite;
 	updateNoteTypeOverwrite(value: NoteTypeOverwrite): void;
+
+	getAddOkfFields(): boolean;
+	updateAddOkfFields(value: boolean): void;
 
 	getIncludeTitleInBody(): boolean;
 	updateIncludeTitleInBody(value: boolean): void;

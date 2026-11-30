@@ -17,6 +17,7 @@ import {
     DEFAULT_VIDEO_SUMMARY_FOLDER,
     DEFAULT_NOTE_TYPE,
     DEFAULT_NOTE_TYPE_OVERWRITE,
+    DEFAULT_ADD_OKF_FIELDS,
     DEFAULT_INCLUDE_TITLE_IN_BODY,
     DEFAULT_LINK_TECHNICAL_TERMS,
     DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -62,6 +63,7 @@ export class SettingsManager implements PluginSettings {
             videoSummaryFolder: DEFAULT_VIDEO_SUMMARY_FOLDER,
             noteType: DEFAULT_NOTE_TYPE,
             noteTypeOverwrite: DEFAULT_NOTE_TYPE_OVERWRITE,
+            addOkfFields: DEFAULT_ADD_OKF_FIELDS,
             includeTitleInBody: DEFAULT_INCLUDE_TITLE_IN_BODY,
             linkTechnicalTerms: DEFAULT_LINK_TECHNICAL_TERMS,
             dumpTranscriptInSummary: DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -108,6 +110,7 @@ export class SettingsManager implements PluginSettings {
                 videoSummaryFolder: rawSettings.videoSummaryFolder ?? this.settings.videoSummaryFolder,
                 noteType: rawSettings.noteType ?? this.settings.noteType,
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
+                addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -156,6 +159,7 @@ export class SettingsManager implements PluginSettings {
                 videoSummaryFolder: rawSettings.videoSummaryFolder ?? this.settings.videoSummaryFolder,
                 noteType: rawSettings.noteType ?? this.settings.noteType,
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
+                addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -483,6 +487,19 @@ export class SettingsManager implements PluginSettings {
 
     updateNoteTypeOverwrite(value: NoteTypeOverwrite): void {
         this.settings.noteTypeOverwrite = value;
+        this.saveData();
+    }
+
+    /**
+     * Whether summary notes get the OKF `description`, `resource` and `generated` properties. Off unless the user
+     * turns it on, so notes are written exactly as before.
+     */
+    getAddOkfFields(): boolean {
+        return this.settings.addOkfFields ?? DEFAULT_ADD_OKF_FIELDS;
+    }
+
+    updateAddOkfFields(value: boolean): void {
+        this.settings.addOkfFields = value;
         this.saveData();
     }
 
