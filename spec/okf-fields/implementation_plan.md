@@ -115,7 +115,7 @@ None at this time.
   - `getAddOkfFields()` and `updateAddOkfFields(value)`, in `PluginSettings` too.
 
 #### [MODIFY] `src/ui/settings.ts`
-- [ ] **TASK-7:** Add an *Add OKF fields* toggle under *Summary notes*, after *Replace existing note type*.
+- [x] **TASK-7:** Add an *Add OKF fields* toggle under *Summary notes*, after *Replace existing note type*.
   - Description: "Add the Open Knowledge Format properties `description` (a one-line AI summary), `resource` and `generated` to summary notes. Existing values are never replaced. Makes one extra, small AI request per summary (off by default)."
 
 ### Wiring

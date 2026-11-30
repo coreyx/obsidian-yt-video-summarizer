@@ -359,6 +359,18 @@ export class SettingsTab extends PluginSettingTab {
                     })
             );
 
+        // Open Knowledge Format properties
+        new Setting(containerEl)
+            .setName('Add OKF fields')
+            .setDesc('Add the Open Knowledge Format properties `description` (a one-line AI summary), `resource` and `generated` to summary notes. Existing values are never replaced. Makes one extra, small AI request per summary (off by default).')
+            .addToggle(toggle =>
+                toggle
+                    .setValue(this.settings.getAddOkfFields())
+                    .onChange(async (value) => {
+                        await this.settings.updateAddOkfFields(value);
+                    })
+            );
+
         // Set note title from video title
         new Setting(containerEl)
             .setName('Set note title from video')
