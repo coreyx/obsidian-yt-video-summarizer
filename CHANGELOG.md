@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 -   **Block values no longer break the frontmatter**: *Refresh video metadata*, regenerating a summary and the transcript command replaced only the first line of a property they manage, such as `thumbnail_text`, when its value was a multi-line block (the form Obsidian writes whenever it re-saves a note's frontmatter). The block's old lines were left behind, and the frontmatter stopped being valid YAML. The whole old value is now replaced. Notes already damaged this way have to be fixed by hand: delete the indented lines left under the property.
+-   **A regenerated summary note keeps its URL**: regenerating a summary note from its Media Extended note (*Create video summary note*) replaced the note's `video_url` with the Media Extended note's `watch?v=` URL. A `youtu.be` link or a URL with playlist parameters was lost, `host` changed with it, and an OKF `resource` no longer matched. The note now keeps its own `video_url` when it's a YouTube URL for the same video.
 
 ---
 

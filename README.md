@@ -363,7 +363,7 @@ New tags are merged into the frontmatter `tags` with the same deduplication as s
 - **From a video summary note**: run `Create Media Extended note for current note` (or right-click the note → **Create Media Extended note**). Creates the Media Extended note in your *Media Extended notes folder* with your Media Extended settings (description, transcript, cover embed) and links the two notes under `# Related`.
 - **From a Media Extended note** whose media is a YouTube video: run `Create video summary note for current note` (or right-click → **Create video summary note**). Generates the AI summary note in your *Video summaries folder*, exactly like summarizing, and links the two notes under `# Related`. Media Extended notes for local files or other sites are skipped.
 
-Each command looks for an existing note for the same video only in its target folder (and subfolders). If one exists, you're asked first: the Media Extended note is **rebuilt**, or the summary note is **regenerated**, in place. Frontmatter properties and tags you added are kept.
+Each command looks for an existing note for the same video only in its target folder (and subfolders). If one exists, you're asked first: the Media Extended note is **rebuilt**, or the summary note is **regenerated**, in place. Frontmatter properties and tags you added are kept. A regenerated summary note also keeps its own `video_url` (for example a `youtu.be` link or one with playlist parameters), as long as it's for the same video, and its `host`, `resource` and video link follow it.
 
 ## Output Format
 

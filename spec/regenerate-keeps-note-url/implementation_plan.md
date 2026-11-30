@@ -50,7 +50,7 @@ None at this time.
 ### Docs
 
 #### [MODIFY] `CHANGELOG.md`, `README.md`, `DEVELOPMENT.md`
-- [ ] **TASK-4:**
+- [x] **TASK-4:**
   - **CHANGELOG:** a `Fixed` entry under Unreleased.
   - **README:** Method 13 says a regenerated summary note keeps its own `video_url`.
   - **DEVELOPMENT:** Test 60 in the test table.
