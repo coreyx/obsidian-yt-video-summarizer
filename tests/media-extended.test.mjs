@@ -66,7 +66,7 @@ const sampleFm = buildMediaExtendedFrontmatter(sampleRickAstleyData);
 assert(sampleFm.includes('mx-uid: vcxchy79gecb4s69v25oxq9s'));
 assert(sampleFm.includes('video: https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
 assert(sampleFm.includes('title: Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)'));
-assert(sampleFm.includes('description: |-\n  The official video for “Never Gonna Give You Up” by Rick Astley.\n\n  Never: The Autobiography 📚 OUT NOW!'));
+assert(sampleFm.includes('\nvideo_description: |-\n  The official video for “Never Gonna Give You Up” by Rick Astley.\n\n  Never: The Autobiography 📚 OUT NOW!'));
 assert(sampleFm.includes('duration: 214'));
 assert(sampleFm.includes('creator: Rick Astley'));
 assert(sampleFm.includes('published_at: 2009-10-25'));
@@ -721,7 +721,7 @@ const meOkfOffExpected = [
 	'mx-uid: exampleuid0001',
 	`video: ${meOkfUrl}`,
 	'title: "Example Video Title: Part One"',
-	'description: |-',
+	'video_description: |-',
 	'  The video description.',
 	'',
 	'  Second paragraph.',
@@ -734,10 +734,10 @@ const meOkfOffExpected = [
 assert.strictEqual(meOkf.buildMediaExtendedFrontmatter(meOkfMeta), meOkfOffExpected);
 assert.strictEqual(meOkf.buildMediaExtendedFrontmatter({ ...meOkfMeta, type: '  ', resource: false }), meOkfOffExpected);
 
-// 61.2: With both on, type is first and resource follows video with the same URL; description stays the block
+// 61.2: With both on, type is first and resource follows video with the same URL; the video's text stays a block
 const meOkfOn = meOkf.buildMediaExtendedFrontmatter({ ...meOkfMeta, type: 'Video', resource: true });
 assert(meOkfOn.startsWith(`---\ntype: Video\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\nresource: ${meOkfUrl}\ntitle: `));
-assert(meOkfOn.includes('description: |-\n  The video description.'));
+assert(meOkfOn.includes('\nvideo_description: |-\n  The video description.'));
 assert(meOkf.buildMediaExtendedNote({ ...meOkfMeta, type: 'Video' }, '', undefined, {}).startsWith('---\ntype: Video\nmx-uid: '));
 
 // 61.3: addMissingMediaExtendedKeys() adds only what's missing, in place, and keeps a note's own values
@@ -753,7 +753,8 @@ assert.strictEqual(meOkfAdd(`video: ${meOkfUrl}`, { type: '', resource: false })
 const meOkfOld = `---\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\ntitle: Old Title\ndescription: |-\n  Old description.\nduration: 300\ncreator: Example Channel\ncover: "x"\naspect_ratio: 16 / 9\ncustom: kept\n---\nBody`;
 const meOkfRefreshed = meOkf.refreshMediaExtendedNoteContent(meOkfOld, { ...meOkfMeta, type: 'Video', resource: true });
 assert(meOkfRefreshed.startsWith(`---\ntype: Video\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\nresource: ${meOkfUrl}\ntitle: `));
-assert(meOkfRefreshed.includes('description: |-\n  The video description.') && meOkfRefreshed.endsWith('custom: kept\n---\nBody'));
+assert(meOkfRefreshed.includes('\nvideo_description: |-\n  The video description.') && meOkfRefreshed.endsWith('custom: kept\n---\nBody'));
+assert(!/^description:/m.test(meOkfRefreshed)); // the old-form description was renamed, not kept beside it
 assert(!/^(?:type|resource):/m.test(meOkf.refreshMediaExtendedNoteContent(meOkfOld, meOkfMeta)));
 const meOkfOwn = meOkfOld.replace('custom: kept', 'type: Clip\nresource: https://other.example/v\ncustom: kept');
 const meOkfOwnRefreshed = meOkf.refreshMediaExtendedNoteContent(meOkfOwn, { ...meOkfMeta, type: 'Video', resource: true });

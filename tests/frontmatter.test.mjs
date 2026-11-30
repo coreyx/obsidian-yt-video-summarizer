@@ -751,10 +751,10 @@ assert.strictEqual(frontmatterVideoDescription({ description: 'Explains things.'
 assert.strictEqual(frontmatterVideoDescription({ description: ['x'] }, legacyNote), undefined);
 assert.strictEqual(frontmatterVideoDescription(undefined, ''), undefined);
 
-// 51.7: Media Extended notes keep description
+// 51.7: Media Extended notes now use video_description too, leaving description for a one-line summary
 const meDescFm = realFrontmatter.buildMediaExtendedFrontmatter({ videoId: 'dQw4w9WgXcQ', title: 'T', creator: 'C', description: 'Me desc' });
-assert(meDescFm.includes('description: |-\n  Me desc'));
-assert(!meDescFm.includes('video_description'));
+assert(meDescFm.includes('\nvideo_description: |-\n  Me desc'));
+assert(!/^description:/m.test(meDescFm));
 
 // 51.8: Wiring: summary builders set video_description, and both readers go through the helper
 const mainSourceForDesc = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');

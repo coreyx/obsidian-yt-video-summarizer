@@ -51,14 +51,14 @@ None at this time.
 ### Frontmatter
 
 #### [MODIFY] `src/utils/frontmatter.ts`
-- [ ] **TASK-1:** Write the new shape in new Media Extended notes:
+- [x] **TASK-1:** Write the new shape in new Media Extended notes:
   - **`MediaExtendedMetadata`:**
     - the `description` field is still the video's own text, which also feeds the body's `# Description`; its doc comment says so;
     - new `okfDescription?: string`, the one-line OKF `description`.
   - **`buildMediaExtendedFrontmatter()`:**
     - writes the video's text as `video_description` (a `|-` block, or `""`) where `description` was, using `buildVideoDescriptionLines()`;
     - writes `okfDescription`, when set, as `description: <value>` right after `type` (or first), with `buildDescriptionLine()`.
-- [ ] **TASK-2:** Merge into existing Media Extended notes without losing or overwriting a `description`:
+- [x] **TASK-2:** Merge into existing Media Extended notes without losing or overwriting a `description`:
   - **New `renameLegacyMediaExtendedDescription(yaml)`:** when the YAML has no `video_description` and its `description` is in the old form (`isLegacyDescriptionValue()`), renames that key to `video_description` in place, keeping its value lines. Otherwise it returns the YAML unchanged.
   - **`withoutMediaExtendedKeys()`:** also drops the fresh `description` line.
   - **`addMissingMediaExtendedKeys()`:**

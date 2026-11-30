@@ -1037,7 +1037,16 @@ export interface MediaExtendedMetadata {
 	mxUid?: string;
 	videoId: string;
 	title: string;
+	/**
+	 * The video's own description from YouTube. Written to the `video_description` property (older notes have it as
+	 * `description`) and used for the body's `# Description` section.
+	 */
 	description?: string;
+	/**
+	 * OKF `description`: a one-line summary of the video, written right after `type` (or first). Left out when unset
+	 * or blank. A note that already has a one-line `description` keeps it.
+	 */
+	okfDescription?: string;
 	duration?: number;
 	creator: string;
 	publishedAt?: string;
@@ -1097,6 +1106,10 @@ export function buildMediaExtendedFrontmatter(data: MediaExtendedMetadata): stri
 	if (typeLine) {
 		lines.push(typeLine);
 	}
+	const descriptionLine = buildDescriptionLine({ description: data.okfDescription });
+	if (descriptionLine) {
+		lines.push(descriptionLine);
+	}
 	lines.push(`mx-uid: ${mxUid}`);
 	lines.push(`video: ${videoUrl}`);
 	if (data.resource) {
@@ -1108,15 +1121,8 @@ export function buildMediaExtendedFrontmatter(data: MediaExtendedMetadata): stri
 		lines.push(`title: ${data.title}`);
 	}
 
-	if (data.description && data.description.trim()) {
-		lines.push('description: |-');
-		const descLines = data.description.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-		for (const dLine of descLines) {
-			lines.push(dLine.trim().length > 0 ? `  ${dLine}` : '');
-		}
-	} else {
-		lines.push('description: ""');
-	}
+	// The video's own text goes in `video_description`, as in summary notes, leaving `description` for OKF's one-line summary
+	lines.push(...buildVideoDescriptionLines(data.description ?? ''));
 
 	if (typeof data.duration === 'number') {
 		lines.push(`duration: ${Math.round(data.duration)}`);
@@ -1603,10 +1609,14 @@ export function frontmatterMatchesVideo(
  * @param yaml - The frontmatter text between the `---` lines.
  * @param data - The `type` to add and whether to add `resource` (see `MediaExtendedMetadata`).
  */
-export function addMissingMediaExtendedKeys(yaml: string, data: Pick<MediaExtendedMetadata, 'type' | 'resource'>): string {
+export function addMissingMediaExtendedKeys(
+	yaml: string,
+	data: Pick<MediaExtendedMetadata, 'type' | 'resource' | 'okfDescription'>
+): string {
 	const lines = yaml.split('\n');
 	const hasKey = (key: string) => lines.some((line) => line.startsWith(`${key}:`));
 	const hasType = hasKey('type');
+	const hasDescription = hasKey('description');
 	if (data.resource && !hasKey('resource')) {
 		const videoIndex = lines.findIndex((line) => line.startsWith('video:'));
 		const videoUrl = videoIndex === -1 ? '' : lines[videoIndex].slice('video:'.length).trim().replace(/^["']|["']$/g, '');
@@ -1618,28 +1628,89 @@ export function addMissingMediaExtendedKeys(yaml: string, data: Pick<MediaExtend
 	if (typeLine && !hasType) {
 		lines.unshift(typeLine);
 	}
+	// The OKF one-line description goes after `type`, as in new notes; a `description` the note has is never replaced
+	const descriptionLine = buildDescriptionLine({ description: data.okfDescription });
+	if (descriptionLine && !hasDescription && !insertAfterKey(lines, 'type', [descriptionLine])) {
+		lines.unshift(descriptionLine);
+	}
 	return lines.join('\n');
 }
 
 /**
- * Removes the `type` and `resource` lines from freshly built Media Extended frontmatter, so merging it into an
- * existing note neither replaces the note's own values nor appends missing ones at the end (see
- * `addMissingMediaExtendedKeys()`, which adds them in place afterwards).
+ * Renames a Media Extended note's `description` to `video_description`, in place and keeping its value, when it
+ * holds the video's own text as plugin versions before 1.26.0 wrote it: a block or empty value, in a note without
+ * `video_description` (see `isLegacyDescriptionValue()`). A one-line `description` is a summary, not the video's
+ * text, so it's left alone, as is any `description` in a note that already has `video_description`.
+ * @param yaml - The frontmatter text between the `---` lines.
+ */
+export function renameLegacyMediaExtendedDescription(yaml: string): string {
+	const lines = yaml.split('\n');
+	if (lines.some((line) => line.startsWith('video_description:'))) {
+		return yaml;
+	}
+	const index = lines.findIndex((line) => /^description:/.test(line));
+	if (index === -1 || !isLegacyDescriptionValue(lines[index].slice('description:'.length))) {
+		return yaml;
+	}
+	lines[index] = `video_description:${lines[index].slice('description:'.length)}`;
+	return lines.join('\n');
+}
+
+/**
+ * Removes the `type`, `resource` and OKF `description` lines from freshly built Media Extended frontmatter, so
+ * merging it into an existing note neither replaces the note's own values nor appends missing ones at the end
+ * (see `addMissingMediaExtendedKeys()`, which adds them in place afterwards).
  */
 function withoutMediaExtendedKeys(freshYaml: string): string {
-	return freshYaml.split('\n').filter((line) => !/^(?:type|resource):/.test(line)).join('\n');
+	return freshYaml.split('\n').filter((line) => !/^(?:type|resource|description):/.test(line)).join('\n');
+}
+
+/**
+ * Moves a top-level property's block (its line and any indented lines) to just after another property.
+ * Nothing moves when either property is missing.
+ */
+function moveYamlBlockAfter(yaml: string, key: string, afterKey: string): string {
+	const blocks = splitYamlBlocks(yaml);
+	const from = blocks.findIndex((block) => block.key === key);
+	if (from === -1 || !blocks.some((block) => block.key === afterKey)) {
+		return yaml;
+	}
+	const [moved] = blocks.splice(from, 1);
+	blocks.splice(blocks.findIndex((block) => block.key === afterKey) + 1, 0, moved);
+	return blocks.flatMap((block) => block.lines).join('\n');
+}
+
+/**
+ * Merges freshly built Media Extended frontmatter into a note's existing frontmatter:
+ * - an old-form `description` is first renamed to `video_description` (see `renameLegacyMediaExtendedDescription()`);
+ * - the plugin's other properties replace the note's in place;
+ * - `video_description`, when the note had none, goes after `title`, where new notes have it, not at the end;
+ * - `type`, `resource` and the OKF `description` are only added when missing (see `addMissingMediaExtendedKeys()`).
+ */
+function mergeMediaExtendedYaml(
+	existingYaml: string,
+	freshYaml: string,
+	keys: Pick<MediaExtendedMetadata, 'type' | 'resource' | 'okfDescription'>
+): string {
+	const renamed = renameLegacyMediaExtendedDescription(existingYaml);
+	let merged = mergeYamlBlocks(renamed, withoutMediaExtendedKeys(freshYaml));
+	if (!/^video_description:/m.test(renamed)) {
+		merged = moveYamlBlockAfter(merged, 'video_description', 'title');
+	}
+	return addMissingMediaExtendedKeys(merged, keys);
 }
 
 /**
  * Returns `freshContent` (a regenerated note), but with any frontmatter properties from `existingContent`
  * that the fresh note doesn't set carried over (e.g. user-added keys and tags). Used when rebuilding a note.
- * @param mediaExtendedKeys - For a Media Extended note: its `type` and OKF `resource` are only added when missing,
- *   in place, and never replaced (see `addMissingMediaExtendedKeys()`).
+ * @param mediaExtendedKeys - For a Media Extended note: its `type`, OKF `resource` and OKF `description` are only
+ *   added when missing, in place, and never replaced, and an old-form `description` becomes `video_description`
+ *   (see `mergeMediaExtendedYaml()`).
  */
 export function keepExtraFrontmatter(
 	existingContent: string,
 	freshContent: string,
-	mediaExtendedKeys?: Pick<MediaExtendedMetadata, 'type' | 'resource'>
+	mediaExtendedKeys?: Pick<MediaExtendedMetadata, 'type' | 'resource' | 'okfDescription'>
 ): string {
 	const pattern = /^---\n(?:([\s\S]*?)\n)?---(?:\n|$)/;
 	const existingMatch = existingContent.replace(/\r\n/g, '\n').match(pattern);
@@ -1650,7 +1721,7 @@ export function keepExtraFrontmatter(
 	}
 	const freshYaml = freshMatch[1] ?? '';
 	const merged = mediaExtendedKeys
-		? addMissingMediaExtendedKeys(mergeYamlBlocks(existingMatch[1], withoutMediaExtendedKeys(freshYaml)), mediaExtendedKeys)
+		? mergeMediaExtendedYaml(existingMatch[1], freshYaml, mediaExtendedKeys)
 		: mergeYamlBlocks(existingMatch[1], freshYaml);
 	return `---\n${merged}\n---\n${fresh.slice(freshMatch[0].length)}`;
 }
@@ -1658,8 +1729,9 @@ export function keepExtraFrontmatter(
 /**
  * Refreshes the frontmatter of a Media Extended note from fresh video metadata, keeping the existing
  * `mx-uid`, any other keys, and the note body. Notes that reference the video via `media:` don't get
- * a duplicate `video:` key. `metadata.type` and `metadata.resource` are only added when the note doesn't have
- * them, in place, and never replace the note's own values (see `addMissingMediaExtendedKeys()`).
+ * a duplicate `video:` key. The video's text goes in `video_description`, and an old-form `description` is renamed
+ * to it. `metadata.type`, `metadata.resource` and `metadata.okfDescription` are only added when the note doesn't
+ * have them, in place, and never replace the note's own values (see `mergeMediaExtendedYaml()`).
  */
 export function refreshMediaExtendedNoteContent(content: string, metadata: MediaExtendedMetadata): string {
 	const normalized = content.replace(/\r\n/g, '\n');
@@ -1678,7 +1750,7 @@ export function refreshMediaExtendedNoteContent(content: string, metadata: Media
 		return body ? `${fresh}\n\n${body}` : `${fresh}\n`;
 	}
 	const body = normalized.slice(fmMatch[0].length);
-	const merged = addMissingMediaExtendedKeys(mergeYamlBlocks(existingYaml, withoutMediaExtendedKeys(freshYaml)), metadata);
+	const merged = mergeMediaExtendedYaml(existingYaml, freshYaml, metadata);
 	return `---\n${merged}\n---\n${body}`;
 }
 
