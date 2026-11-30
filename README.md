@@ -201,7 +201,7 @@ Everything about the optional [Media Extended](https://github.com/aidenlx/media-
 
 **Infer Topics**: Uses your configured AI model to infer up to 3 topics from the video transcript (Title Case subject areas such as `Machine Learning` or `Personal Finance`) and writes them to the `topic` frontmatter list. Unlike tags, topics are readable labels and don't draw on your vault's tag list. Long transcripts are sampled from their start, middle, and end to keep the request small. Regenerating a summary replaces the `topic` list; if inference is off or fails, an existing list is kept. Enabled by default.
 
-**Add Description to Frontmatter**: Includes the full YouTube video description in the YAML frontmatter under `video_description: |-`. Enabled by default. Notes summarized before version 1.23.0 have it under `description`; *Refresh video metadata* renames it.
+**Add Description to Frontmatter**: Includes the full YouTube video description in the YAML frontmatter under `video_description: |-`. Enabled by default. Notes summarized before version 1.23.0 have it under `description`; *Refresh video metadata* renames it. Only a `description` in the form those versions wrote (a `|-` block or empty) is renamed: a one-line `description`, such as a short summary another tool added, is kept as it is.
 
 **Use Frontmatter Description When Adding Description to Body**: When running `Add description to video summary note` or `Add description to Media Extended note`, copy the note's frontmatter description into the body instead of fetching it from YouTube; falls back to fetching when it's missing or empty. Enabled by default.
 
@@ -307,7 +307,7 @@ Re-fetches a video's metadata from YouTube and refreshes the frontmatter of vide
 - **A folder** (including subfolders): run `Refresh video metadata in folder...`, or right-click a folder → **Refresh video metadata in this folder**. Progress and per-note results appear in the batch report (`View last batch operation report & logs`)
 
 What gets refreshed:
-- **Video summary notes** (notes with `video_url` frontmatter): `title`, `host` and `platform` (from the note's `video_url`), channel fields, `thumbnail` (with low-resolution fallback), `duration`, `published_at`, `view_count`, `like_count`, `aspect_ratio`, playlist fields (when *Discover playlist from creator* is on), and `video_description` (when *Add description to frontmatter* is on; an older note's `description` property is renamed to `video_description` where it sits).
+- **Video summary notes** (notes with `video_url` frontmatter): `title`, `host` and `platform` (from the note's `video_url`), channel fields, `thumbnail` (with low-resolution fallback), `duration`, `published_at`, `view_count`, `like_count`, `aspect_ratio`, playlist fields (when *Discover playlist from creator* is on), and `video_description` (when *Add description to frontmatter* is on; an older note's `description` property is renamed to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`; a one-line `description` is never changed).
 - **Media Extended notes**: all Media Extended frontmatter fields, including `cover` and `aspect_ratio`, keeping the existing `mx-uid`.
 
 What's never changed: the note body, `tags`, AI-extracted `thumbnail_text` and `topic`, `video_url`, `created`, your `watch_later` / `favorite` checkboxes (added unticked if the note doesn't have them yet), and any frontmatter properties the plugin doesn't manage. No AI model is used.

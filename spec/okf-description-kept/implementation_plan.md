@@ -84,7 +84,7 @@ None at this time.
 ### Docs
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-5:** Document the fix.
+- [x] **TASK-5:** Document the fix.
   - **README:** the *Add Description to Frontmatter* and *Refresh video metadata* sentences say that only an older `|-` or empty `description` is renamed, and that a one-line `description` is kept.
   - **CHANGELOG:** a `Fixed` entry under Unreleased.
   - **DEVELOPMENT:** Test 52 in the frontmatter row.
