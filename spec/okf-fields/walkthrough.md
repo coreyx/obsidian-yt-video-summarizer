@@ -108,7 +108,12 @@ Every existing test passes. Two existing checks read `main.ts` as text, and the 
 ## Manual Verification
 These need 1.25.0 or later installed in your vault.
 
-**Regenerating a summary** means running `Create video summary note for current note` from the video's Media Extended note, or right-clicking that note → **Create video summary note**. When a summary note for the video already exists in the video summaries folder, the plugin asks **Regenerate video summary?**; click **Regenerate**. This is the only command that rewrites an existing summary note: *Summarize YouTube video* always fills a blank note or makes a new one. If a video has no Media Extended note yet, open its summary note and run `Create Media Extended note for current note` (or right-click → **Create Media Extended note**) first.
+**Regenerating a summary** means running `Create video summary note for current note` from the video's Media Extended note, or right-clicking that note → **Create video summary note**. When a summary note for the video already exists in the video summaries folder, the plugin asks **Regenerate video summary?**; click **Regenerate**. This is the only command that rewrites an existing summary note: *Summarize YouTube video* always fills a blank note or makes a new one.
+
+**If the video has no Media Extended note yet**, make one before regenerating:
+1. Open the video's summary note.
+2. Run `Create Media Extended note for current note`, or right-click the summary note → **Create Media Extended note**.
+3. The new note goes in your *Media Extended notes folder*, and both notes get a link to each other under `# Related`. The summary note's frontmatter isn't changed.
 
 1. With *Add OKF fields* off (the default), summarize a video. Check that the note has no `description`, `resource` or `generated`.
 2. Turn the setting on and summarize another video. Check the fields:
@@ -117,11 +122,15 @@ These need 1.25.0 or later installed in your vault.
    - `generated` follows `created`, with `by: tool:video-summarizer`;
    - `at` matches `created` plus your UTC offset.
 3. Change the new note's `description` by hand.
-   1. Regenerate the summary as described above, from the video's Media Extended note.
-   2. Run *Refresh video metadata* on the summary note.
-   3. Check that `description`, `resource` and `generated` are unchanged. The body is a new AI summary.
+   1. If the video has no Media Extended note yet, make one from the summary note, as described above.
+   2. Open the Media Extended note and regenerate the summary from it.
+   3. Run *Refresh video metadata* on the summary note.
+   4. Check that `description`, `resource` and `generated` are unchanged. The body is a new AI summary.
 4. Take a note made with the setting off, and run *Refresh video metadata* with the setting on. Check that only `resource` is added.
-5. Regenerate that note's summary from its video's Media Extended note. Check that it gets `description` and `generated`, and that `generated.at` matches its `created`.
+5. Regenerate that note's summary:
+   1. If its video has no Media Extended note yet, make one from the summary note, as described above.
+   2. Open the Media Extended note and regenerate the summary from it.
+   3. Check that the summary note gets `description` and `generated`, and that `generated.at` matches its `created`.
 6. In an empty note, run the transcript command with the setting on. Check that the note has `resource` and `generated`, but no `description`.
 7. Turn the setting off again.
 
