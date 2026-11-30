@@ -115,6 +115,8 @@ These need 1.25.0 or later installed in your vault.
 2. Run `Create Media Extended note for current note`, or right-click the summary note → **Create Media Extended note**.
 3. The new note goes in your *Media Extended notes folder*, and both notes get a link to each other under `# Related`. The summary note's frontmatter isn't changed.
 
+**Steps:**
+
 1. With *Add OKF fields* off (the default), summarize a video. Check that the note has no `description`, `resource` or `generated`.
 2. Turn the setting on and summarize another video. Check the fields:
    - `description` is one line after `type`;
