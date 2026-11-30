@@ -71,7 +71,7 @@ None at this time.
 ### Tests
 
 #### [MODIFY] `tests/frontmatter.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-4:** Update Test 51 and add Test 52.
+- [x] **TASK-4:** Update Test 51 and add Test 52.
   - **51.4** now expects a note with both properties, in either order, to keep `description` unchanged and get a single fresh `video_description`.
   - **51.6** passes raw content: a block `description` is read and a one-line one isn't.
   - **New Test 52, which keeps a one-line `description`:**

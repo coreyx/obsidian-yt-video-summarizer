@@ -80,6 +80,8 @@ try {
 		['src/utils/frontmatter.ts', 'sanitizeTag'],
 		['src/utils/frontmatter.ts', 'buildFrontmatter'],
 		['src/utils/frontmatter.ts', 'mergeFrontmatter'],
+		['src/utils/frontmatter.ts', 'isLegacyDescriptionValue'],
+		['src/utils/frontmatter.ts', 'hasLegacyDescription'],
 		['src/utils/frontmatter.ts', 'extractTagsFromText'],
 		['src/utils/frontmatter.ts', 'extractYouTubeUrlFromNote'],
 		['src/utils/frontmatter.ts', 'deduplicateTags'],

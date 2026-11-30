@@ -764,4 +764,68 @@ assert(!/frontmatter\?\.description\b/.test(mainSourceForDesc));
 
 console.log('✓ video_description passed');
 
+// Test 52: A one-line description (e.g. a summary another tool wrote) is kept, not taken for the YouTube description
+console.log('Testing that a one-line description is kept...');
+const { isLegacyDescriptionValue, hasLegacyDescription } = realFrontmatter;
+
+// 52.1: One-line descriptions, plain or quoted, survive a merge byte-for-byte, with or without video_description
+for (const descriptionLine of [
+	'description: Explains how to set up local transcription with Whisper.',
+	'description: "Compares three models: small, medium and large #whisper"',
+	'description: |x',
+]) {
+	const withoutNew = realFrontmatter.mergeFrontmatter(`title: "Old"\n${descriptionLine}\ncustom: kept`, descData, { excludeTags: true });
+	assert(withoutNew.includes(`${descriptionLine}\ncustom: kept`));
+	assert(withoutNew.includes(freshBlock));
+	assert.strictEqual(descKeys(withoutNew).filter((key) => key === 'video_description').length, 1);
+	const withNewToo = realFrontmatter.mergeFrontmatter(`${descriptionLine}\nvideo_description: |-\n  Old\ncustom: kept`, descData, { excludeTags: true });
+	assert(withNewToo.startsWith(`${descriptionLine}\n${freshBlock}\ncustom: kept`));
+}
+
+// 52.2: Which values count as the description older versions wrote
+for (const value of ['', ' ', ' ""', " ''", ' |', ' |-', ' |+', ' >', ' >-', ' |2-', ' |-2', ' |- # c']) {
+	assert(isLegacyDescriptionValue(value), `${JSON.stringify(value)} should be the old form`);
+}
+for (const value of [' Explains things.', ' "Compares: a #b"', " 'x'", ' |x', ' "|-"', ' - a']) {
+	assert(!isLegacyDescriptionValue(value), `${JSON.stringify(value)} should not be the old form`);
+}
+
+// 52.3: A note with video_description never has a legacy description, even beside a block one
+assert(hasLegacyDescription('---\ndescription: |-\n  old\n---\n'));
+assert(hasLegacyDescription('---\r\ntitle: "T"\r\ndescription: ""\r\n---\r\n'));
+assert(!hasLegacyDescription('---\ndescription: |-\n  old\nvideo_description: |-\n  new\n---\n'));
+assert(!hasLegacyDescription('---\ndescription: Explains things.\n---\n'));
+assert(!hasLegacyDescription('---\ntitle: "T"\n---\n'));
+assert(!hasLegacyDescription('No frontmatter\ndescription: |-\n'));
+
+// 52.4: A note with other added properties changes only in its video_description block
+const extendedShape = [
+	'type: Video Summary',
+	'description: "Shows how to grow a short melody into a full song: arranging, mixing #music"',
+	'title: "Desc Test"',
+	'video_url: "https://www.youtube.com/watch?v=MdxaU0l3FzI"',
+	'resource: https://www.youtube.com/watch?v=MdxaU0l3FzI',
+	'channel_name: "Channel"',
+	'channel_username: "@channel"',
+	'channel_url: "https://www.youtube.com/@channel"',
+	'thumbnail: ""',
+	'thumbnail_text: ""',
+	'created: 2026-01-15T09:30:00',
+	'generated:',
+	'  by: tool:video-summarizer',
+	'  at: "2026-01-15T09:30:00-08:00"',
+	'watch_later: false',
+	'favorite: false',
+	'video_description: |-',
+	'  Old line',
+	'topic:',
+	'  - Music Production',
+	'tags:',
+	'  - music',
+].join('\n');
+const refreshedShape = realFrontmatter.mergeFrontmatter(extendedShape, descData, { excludeTags: true });
+assert.strictEqual(refreshedShape, extendedShape.replace('video_description: |-\n  Old line', freshBlock));
+
+console.log('✓ one-line description kept passed');
+
 console.log('\nAll tests passed successfully!');
