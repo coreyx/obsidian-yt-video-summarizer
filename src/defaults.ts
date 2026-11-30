@@ -1,4 +1,4 @@
-import { StoredProvider } from './types';
+import { NoteTypeOverwrite, StoredProvider } from './types';
 
 // Models retired or shut down by Google
 export const RETIRED_GEMINI_MODELS: readonly string[] = [
@@ -433,6 +433,8 @@ export const DEFAULT_ADD_TAGS_TO_FRONTMATTER = true;
 export const DEFAULT_ADD_INLINE_TAGS = false;
 export const DEFAULT_SET_NOTE_TITLE_FROM_VIDEO = true;
 export const DEFAULT_VIDEO_SUMMARY_FOLDER = 'Video Summaries';
+export const DEFAULT_NOTE_TYPE = 'Video Summary';
+export const DEFAULT_NOTE_TYPE_OVERWRITE: NoteTypeOverwrite = 'summaryFolder';
 export const DEFAULT_INCLUDE_TITLE_IN_BODY = false;
 export const DEFAULT_LINK_TECHNICAL_TERMS = true;
 export const DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY = false;

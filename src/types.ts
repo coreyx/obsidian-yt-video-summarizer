@@ -1,6 +1,12 @@
 /** The type of AI provider */
 export type ProviderType = "openai" | "anthropic" | "gemini";
 
+/**
+ * When the plugin replaces a `type` a summary note already has: only for notes in the video summaries folder
+ * (or its subfolders), never, or always. Commands also run on notes outside that folder that have a video URL.
+ */
+export type NoteTypeOverwrite = 'summaryFolder' | 'never' | 'always';
+
 interface BaseProvider {
 	name: string;
 	type: ProviderType;
@@ -47,6 +53,9 @@ export interface StoredSettings {
 	addInlineTags?: boolean;
 	setNoteTitleFromVideo?: boolean;
 	videoSummaryFolder?: string;
+	/** Value of the `type` property in summary notes; blank leaves the property out */
+	noteType?: string;
+	noteTypeOverwrite?: NoteTypeOverwrite;
 	includeTitleInBody?: boolean;
 	linkTechnicalTerms?: boolean;
 	dumpTranscriptInSummary?: boolean;
@@ -146,6 +155,12 @@ export interface PluginSettings {
 
 	getVideoSummaryFolder(): string;
 	updateVideoSummaryFolder(value: string): void;
+
+	getNoteType(): string;
+	updateNoteType(value: string): void;
+
+	getNoteTypeOverwrite(): NoteTypeOverwrite;
+	updateNoteTypeOverwrite(value: NoteTypeOverwrite): void;
 
 	getIncludeTitleInBody(): boolean;
 	updateIncludeTitleInBody(value: boolean): void;

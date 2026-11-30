@@ -56,7 +56,7 @@ None at this time. Decided with you:
 ### Settings
 
 #### [MODIFY] `src/types.ts`, `src/defaults.ts`, `src/services/settingsManager.ts`
-- [ ] **TASK-2:** Add the two settings.
+- [x] **TASK-2:** Add the two settings.
   - **`types.ts`:**
     - `export type NoteTypeOverwrite = 'summaryFolder' | 'never' | 'always'`.
     - Settings fields `noteType?: string` and `noteTypeOverwrite?: NoteTypeOverwrite`.

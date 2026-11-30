@@ -1,6 +1,6 @@
 import YouTubeSummarizerPlugin from "src/main";
 import { Notice } from "obsidian";
-import { ModelConfig, PluginSettings, ProviderConfig, StoredModel, StoredProvider, StoredSettings } from "src/types";
+import { ModelConfig, NoteTypeOverwrite, PluginSettings, ProviderConfig, StoredModel, StoredProvider, StoredSettings } from "src/types";
 import {
     DEFAULT_PROVIDERS,
     DEFAULT_SELECTED_MODEL,
@@ -15,6 +15,8 @@ import {
     DEFAULT_ADD_INLINE_TAGS,
     DEFAULT_SET_NOTE_TITLE_FROM_VIDEO,
     DEFAULT_VIDEO_SUMMARY_FOLDER,
+    DEFAULT_NOTE_TYPE,
+    DEFAULT_NOTE_TYPE_OVERWRITE,
     DEFAULT_INCLUDE_TITLE_IN_BODY,
     DEFAULT_LINK_TECHNICAL_TERMS,
     DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -58,6 +60,8 @@ export class SettingsManager implements PluginSettings {
             addInlineTags: DEFAULT_ADD_INLINE_TAGS,
             setNoteTitleFromVideo: DEFAULT_SET_NOTE_TITLE_FROM_VIDEO,
             videoSummaryFolder: DEFAULT_VIDEO_SUMMARY_FOLDER,
+            noteType: DEFAULT_NOTE_TYPE,
+            noteTypeOverwrite: DEFAULT_NOTE_TYPE_OVERWRITE,
             includeTitleInBody: DEFAULT_INCLUDE_TITLE_IN_BODY,
             linkTechnicalTerms: DEFAULT_LINK_TECHNICAL_TERMS,
             dumpTranscriptInSummary: DEFAULT_DUMP_TRANSCRIPT_IN_SUMMARY,
@@ -102,6 +106,8 @@ export class SettingsManager implements PluginSettings {
                 addInlineTags: rawSettings.addInlineTags ?? this.settings.addInlineTags,
                 setNoteTitleFromVideo: rawSettings.setNoteTitleFromVideo ?? this.settings.setNoteTitleFromVideo,
                 videoSummaryFolder: rawSettings.videoSummaryFolder ?? this.settings.videoSummaryFolder,
+                noteType: rawSettings.noteType ?? this.settings.noteType,
+                noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -148,6 +154,8 @@ export class SettingsManager implements PluginSettings {
                 addInlineTags: rawSettings.addInlineTags ?? this.settings.addInlineTags,
                 setNoteTitleFromVideo: rawSettings.setNoteTitleFromVideo ?? this.settings.setNoteTitleFromVideo,
                 videoSummaryFolder: rawSettings.videoSummaryFolder ?? this.settings.videoSummaryFolder,
+                noteType: rawSettings.noteType ?? this.settings.noteType,
+                noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
                 includeTitleInBody: rawSettings.includeTitleInBody ?? this.settings.includeTitleInBody,
                 linkTechnicalTerms: rawSettings.linkTechnicalTerms ?? this.settings.linkTechnicalTerms,
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
@@ -448,6 +456,33 @@ export class SettingsManager implements PluginSettings {
 
     updateVideoSummaryFolder(value: string): void {
         this.settings.videoSummaryFolder = value;
+        this.saveData();
+    }
+
+    /**
+     * The value written to summary notes' `type` property. A saved blank value stays blank (it means "leave the
+     * property out"), so the default applies only when nothing was ever saved.
+     */
+    getNoteType(): string {
+        return this.settings.noteType ?? DEFAULT_NOTE_TYPE;
+    }
+
+    updateNoteType(value: string): void {
+        this.settings.noteType = value;
+        this.saveData();
+    }
+
+    /**
+     * When a `type` a note already has is replaced. An unknown saved value (e.g. from a hand-edited data.json)
+     * falls back to the default rather than turning replacement on or off unexpectedly.
+     */
+    getNoteTypeOverwrite(): NoteTypeOverwrite {
+        const value = this.settings.noteTypeOverwrite;
+        return value === 'summaryFolder' || value === 'never' || value === 'always' ? value : DEFAULT_NOTE_TYPE_OVERWRITE;
+    }
+
+    updateNoteTypeOverwrite(value: NoteTypeOverwrite): void {
+        this.settings.noteTypeOverwrite = value;
         this.saveData();
     }
 
