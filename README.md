@@ -181,6 +181,8 @@ Each field is only added to a note that doesn't have it; a value already there i
 | Retrieve video transcript (no AI) | | ✓ | ✓ |
 | *Refresh video metadata* | | ✓ | |
 
+Media Extended notes get only `resource`, after `video`, and only when `video` is a web address. They get no `generated`, and their `description` stays the video's own description.
+
 **Set Note Title from Video**: When summarizing into a blank note, automatically renames it to the sanitized title of the YouTube video, ensuring safe filenames across Windows, macOS, Linux, and Obsidian wikilinks. New notes created in the video summaries folder are always named after the video.
 
 **Include Title in Note Body**: Includes the video title as a heading (`# Title`) in the note body. Disabled by default since the title is already preserved in the note filename and YAML frontmatter.
@@ -196,6 +198,8 @@ Everything about the optional [Media Extended](https://github.com/aidenlx/media-
 **Create Media Extended Notes**: Automatically creates a separate companion note formatted for the [Media Extended](https://github.com/aidenlx/media-extended) plugin whenever a YouTube video is ingested. **Disabled by default.** When you turn it on and Media Extended isn't installed (or is disabled), you're asked whether to open its page in Community plugins; the setting stays on either way. You can also choose per video in the summary popup.
 
 **Media Extended Notes Folder**: Vault folder where separate Media Extended companion notes will be created. Defaults to `"Media Library"` in the vault root.
+
+**Media Extended Note Type**: The value written to the `type` property at the top of Media Extended notes. Defaults to `Video`. Leave it blank to leave `type` out. New and rebuilt Media Extended notes and *Refresh video metadata* add `type` to a note without one; a `type` a note already has is never replaced.
 
 **Embed Cover in Media Extended Notes**: Adds the video cover as an inline image (`![Cover](https://i.ytimg.com/...)`) at the top of the body of new Media Extended companion notes, using the same URL as the `cover` frontmatter. Enabled by default.
 
@@ -326,7 +330,7 @@ Re-fetches a video's metadata from YouTube and refreshes the frontmatter of vide
 
 What gets refreshed:
 - **Video summary notes** (notes with `video_url` frontmatter): `title`, `host` and `platform` (from the note's `video_url`), channel fields, `thumbnail` (with low-resolution fallback), `duration`, `published_at`, `view_count`, `like_count`, `aspect_ratio`, playlist fields (when *Discover playlist from creator* is on), `type` (added when missing, and replaced as *Replace existing note type* says), `resource` (added when missing, with *Add OKF fields* on), and `video_description` (when *Add description to frontmatter* is on; an older note's `description` property is renamed to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`; a one-line `description` is never changed).
-- **Media Extended notes**: all Media Extended frontmatter fields, including `cover` and `aspect_ratio`, keeping the existing `mx-uid`.
+- **Media Extended notes**: all Media Extended frontmatter fields, including `cover` and `aspect_ratio`, keeping the existing `mx-uid`. `type` (from *Media Extended note type*) and, with *Add OKF fields* on, `resource` are added when missing and never replaced.
 
 What's never changed: the note body, `tags`, AI-extracted `thumbnail_text` and `topic`, `video_url`, `created`, the OKF `description`, `resource` and `generated` a note already has, your `watch_later` / `favorite` checkboxes (added unticked if the note doesn't have them yet), and any frontmatter properties the plugin doesn't manage. No AI model is used.
 
@@ -438,6 +442,7 @@ When **Create Media Extended notes** is enabled (on by default), a companion not
 
 ```markdown
 ---
+type: Video
 mx-uid: vcxchy79gecb4s69v25oxq9s
 video: https://www.youtube.com/watch?v=dQw4w9WgXcQ
 title: "Video Title"

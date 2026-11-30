@@ -93,7 +93,7 @@ None at this time.
   - **`scratch/test_real_source.mjs`:** add `addMissingMediaExtendedKeys` to the mutation list.
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-7:** Document the work:
+- [x] **TASK-7:** Document the work:
   - **README:**
     - a *Media Extended Note Type* paragraph;
     - the *Add OKF Fields* paragraph says Media Extended notes get `resource` only;

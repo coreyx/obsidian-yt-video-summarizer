@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+-   **`type` and `resource` in Media Extended notes**: Media Extended notes get a `type` property as their first line, set by the new *Media Extended note type* setting (default `Video`; blank leaves it out). With *Add OKF fields* on, they also get the OKF `resource`, the same URL as `video`, on the line after it. New notes, rebuilt notes and *Refresh video metadata* add whichever is missing, and a value a note already has is never replaced or moved. Media Extended notes get no `generated`, and their `description` is unchanged.
+
 ---
 
 ## [1.25.1] - 2026-11-30
