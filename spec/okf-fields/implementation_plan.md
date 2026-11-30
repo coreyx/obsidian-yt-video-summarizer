@@ -77,7 +77,7 @@ None at this time.
 ### The description request
 
 #### [NEW] `src/utils/videoDescription.ts`
-- [ ] **TASK-2:** Add the prompt and the reply check for the OKF `description`:
+- [x] **TASK-2:** Add the prompt and the reply check for the OKF `description`:
   - `MAX_DESCRIPTION_WORDS = 25`;
   - `buildVideoDescriptionPrompt(transcriptText, title?)`: asks for one plain sentence of at most 25 words saying what the video covers, starting with a verb such as *Explains*, *Shows* or *Compares*. It forbids filler openings, naming the author or channel, quotes and Markdown. It reuses `sampleTranscriptForTopics()`.
   - `parseVideoDescription(text): string | undefined`: cleans the reply and accepts or rejects it, following the rules in *User Review Required*. When an opening is removed, the first letter of what's left is capitalized.
