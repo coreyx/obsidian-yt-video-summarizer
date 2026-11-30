@@ -1,10 +1,11 @@
 import { App, Editor, EditorPosition, MarkdownView, TFile } from 'obsidian';
-import { PlaylistInfo, TranscriptResponse } from '../types';
+import { NoteTypeOverwrite, PlaylistInfo, TranscriptResponse } from '../types';
 import {
 	buildFrontmatter,
 	convertTimestampsToLinks,
 	formatTranscript,
 	FrontmatterData,
+	FrontmatterOptions,
 	hasLegacyDescription,
 	isBlankNoteForSummary,
 	updateNoteContentWithFrontmatter,
@@ -100,6 +101,26 @@ export function normalizeFolderSetting(value: string | undefined | null, fallbac
 }
 
 /**
+ * Decides whether a `type` a note already has is replaced with the *Note type* setting's value.
+ * @param mode - The *Replace existing note type* setting.
+ * @param filePath - The note's vault path, or `undefined` when it isn't known (then only `always` replaces).
+ * @param summaryFolder - The video summaries folder (see `normalizeFolderSetting()`).
+ * @returns For `summaryFolder`, true only when the note is in that folder or one of its subfolders.
+ */
+export function shouldOverwriteNoteType(mode: NoteTypeOverwrite, filePath: string | undefined, summaryFolder: string): boolean {
+	if (mode === 'always') {
+		return true;
+	}
+	if (mode === 'never' || filePath === undefined) {
+		return false;
+	}
+	const folder = normalizeFolderSetting(summaryFolder, '');
+	const path = filePath.replace(/\\/g, '/').replace(/^\/+/, '');
+	// The trailing slash keeps a sibling such as "Video Summaries 2" from matching "Video Summaries"
+	return folder === '' || path.startsWith(`${folder}/`);
+}
+
+/**
  * Decides where a new summary goes: into the note it was started from when that note is blank (see
  * `isBlankNoteForSummary`), otherwise into a new note in the video summaries folder, linked from the cursor.
  * @param sourceBasename - The basename of the note the command ran in, or `null` when there is none.
@@ -136,11 +157,18 @@ export function findAvailableNotePath(
  * the body is appended and the frontmatter merged in, so existing tags are kept alongside the new ones.
  * @param current - The note's content just before writing.
  * @param isNewNote - Whether the note was created for this summary (its placeholder text is replaced).
+ * @param options - How the merge treats properties the note already has, such as its `type`.
  */
-export function composeSummaryNoteContent(current: string, isNewNote: boolean, fmData: FrontmatterData, body: string): string {
+export function composeSummaryNoteContent(
+	current: string,
+	isNewNote: boolean,
+	fmData: FrontmatterData,
+	body: string,
+	options?: FrontmatterOptions
+): string {
 	return isNewNote || current.trim() === ''
 		? `${buildFrontmatter(fmData)}\n\n${body}`
-		: updateNoteContentWithFrontmatter(`${current.trimEnd()}\n\n${body}`, fmData);
+		: updateNoteContentWithFrontmatter(`${current.trimEnd()}\n\n${body}`, fmData, options);
 }
 
 /** The editor methods the insertion helpers use (a subset of Obsidian's `Editor`). */

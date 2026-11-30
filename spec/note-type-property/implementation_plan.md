@@ -70,7 +70,7 @@ None at this time. Decided with you:
 ### Deciding whether to replace
 
 #### [MODIFY] `src/utils/summaryNote.ts`
-- [ ] **TASK-3:** `shouldOverwriteNoteType(mode, filePath, summaryFolder)` returns:
+- [x] **TASK-3:** `shouldOverwriteNoteType(mode, filePath, summaryFolder)` returns:
   - `true` for `always` and `false` for `never`;
   - for `summaryFolder`, `true` only when `filePath` is inside `summaryFolder` or one of its subfolders, comparing normalized forward-slash paths. It returns `false` when `filePath` is undefined.
   - `composeSummaryNoteContent()` gains an optional `options?: FrontmatterOptions`, passed to `updateNoteContentWithFrontmatter()`.
