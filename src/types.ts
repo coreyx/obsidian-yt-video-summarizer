@@ -304,6 +304,12 @@ export interface AIModelProvider {
 	generateTopics?(summaryText: string, options?: GenerateTopicsOptions): Promise<string[]>;
 	/** Infers up to three Title Case topics for the `topic` frontmatter property from a video's transcript */
 	inferVideoTopics?(transcriptText: string, title?: string): Promise<string[]>;
+	/**
+	 * Writes the OKF `description` property, a one-line summary of what a video covers (at most 25 words), from its
+	 * title and a sample of its transcript. The reply is checked with `parseVideoDescription()`.
+	 * @returns The description, or `''` when the request fails or the reply doesn't pass the checks.
+	 */
+	describeVideo?(transcriptText: string, title?: string): Promise<string>;
 }
 
 /** Transcript configuration options */

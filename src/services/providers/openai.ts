@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import { AIModelProvider, GenerateTopicsOptions } from 'src/types';
 import { buildTopicGenerationPrompt, parseTopicTags } from '../../utils/vaultTags';
 import { buildVideoTopicsPrompt, parseVideoTopics } from '../../utils/videoTopics';
+import { buildVideoDescriptionPrompt, parseVideoDescription } from '../../utils/videoDescription';
 
 import { normalizeOpenAIBaseUrl } from '../lmStudio';
 import { obsidianFetch } from '../../utils/obsidianFetch';
@@ -163,6 +164,17 @@ export class OpenAIProvider implements AIModelProvider {
         } catch (error) {
             console.warn('OpenAI video topic inference failed:', error);
             return [];
+        }
+    }
+
+    async describeVideo(transcriptText: string, title?: string): Promise<string> {
+        try {
+            const prompt = buildVideoDescriptionPrompt(transcriptText, title);
+            const completion = await this.createChatCompletion(buildChatCompletionParams(this.model, prompt, 100, 0.2));
+            return parseVideoDescription(completion.choices[0]?.message?.content || '') ?? '';
+        } catch (error) {
+            console.warn('OpenAI video description failed:', error);
+            return '';
         }
     }
 }

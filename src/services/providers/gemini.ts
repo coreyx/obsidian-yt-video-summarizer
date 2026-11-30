@@ -2,6 +2,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AIModelProvider, GenerateTopicsOptions } from 'src/types';
 import { buildTopicGenerationPrompt, parseTopicTags } from '../../utils/vaultTags';
 import { buildVideoTopicsPrompt, parseVideoTopics } from '../../utils/videoTopics';
+import { buildVideoDescriptionPrompt, parseVideoDescription } from '../../utils/videoDescription';
 
 export class GeminiProvider implements AIModelProvider {
     private client: GoogleGenerativeAI;
@@ -111,6 +112,24 @@ export class GeminiProvider implements AIModelProvider {
         } catch (error) {
             console.warn('Gemini video topic inference failed:', error);
             return [];
+        }
+    }
+
+    async describeVideo(transcriptText: string, title?: string): Promise<string> {
+        try {
+            const model = this.client.getGenerativeModel({
+                model: this.model,
+                generationConfig: {
+                    maxOutputTokens: 100,
+                    temperature: 0.2
+                }
+            });
+            const result = await model.generateContent(buildVideoDescriptionPrompt(transcriptText, title));
+            const response = await result.response;
+            return parseVideoDescription(response.text()) ?? '';
+        } catch (error) {
+            console.warn('Gemini video description failed:', error);
+            return '';
         }
     }
 }

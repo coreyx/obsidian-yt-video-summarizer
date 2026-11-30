@@ -83,7 +83,7 @@ None at this time.
   - `parseVideoDescription(text): string | undefined`: cleans the reply and accepts or rejects it, following the rules in *User Review Required*. When an opening is removed, the first letter of what's left is capitalized.
 
 #### [MODIFY] `src/types.ts`, `src/services/providers/anthropic.ts`, `gemini.ts`, `openai.ts`
-- [ ] **TASK-3:** Add the `describeVideo()` request to the providers:
+- [x] **TASK-3:** Add the `describeVideo()` request to the providers:
   - **`src/types.ts`:** add `describeVideo?(transcriptText: string, title?: string): Promise<string>` to `AIModelProvider`, with a doc comment. It returns the checked description, or `''` when there is none.
   - **Each provider:** implement it the same way as `inferVideoTopics()`, with the same model, temperature 0.2 and a small token limit (100). The reply goes through `parseVideoDescription()`. A failed request logs a `console.warn` and returns `''`.
 
