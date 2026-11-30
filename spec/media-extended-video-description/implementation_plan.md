@@ -90,7 +90,7 @@ None at this time.
 ### Wiring
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-6:** Choose and pass the description where Media Extended notes are made:
+- [x] **TASK-6:** Choose and pass the description where Media Extended notes are made:
   - **New optional parameter:** `createMediaExtendedCompanionNote()` takes `knownDescription?: string`. Summarizing passes the summary's `fmData.description`.
   - **New private `mediaExtendedOkfDescription(transcript, originalFile, existingContent, knownDescription)`:** with *Add OKF fields* off, or when the existing Media Extended note already has a `description` that isn't in the old form (`!needsOkfDescription(existingContent)`), it returns nothing. Otherwise it tries, in order:
     1. `knownDescription`;

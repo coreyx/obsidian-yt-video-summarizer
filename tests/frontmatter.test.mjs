@@ -1027,7 +1027,9 @@ assert.strictEqual(realFrontmatter.needsOkfDescription('No frontmatter'), true);
 // 55.12: main.ts asks for a description only with the setting on, and Refresh adds only resource
 const mainSourceForOkf = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 assert(mainSourceForOkf.includes('if (addOkfFields && describe && this.provider?.describeVideo) {'));
-assert.strictEqual(mainSourceForOkf.split('this.provider.describeVideo(').length - 1, 1);
+// Two requests: the summary's, and the Media Extended note's (behind its own setting, Test 63)
+assert.strictEqual(mainSourceForOkf.split('this.provider.describeVideo(').length - 1, 2);
+assert(mainSourceForOkf.includes('return await this.provider.describeVideo(transcriptText, transcript.title);'));
 assert(mainSourceForOkf.includes("generated: this.settings.getAddOkfFields() ? { at: formatLocalDateTimeWithOffset(moment) } : undefined,"));
 assert(mainSourceForOkf.includes('? needsOkfDescription(await this.app.vault.cachedRead(existing))'));
 const refreshBuilder = mainSourceForOkf.slice(mainSourceForOkf.indexOf('// Keep the note\'s own URL'), mainSourceForOkf.indexOf('excludeTags: true, ...this.noteTypeOptions(file.path)'));

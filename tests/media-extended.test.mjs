@@ -774,8 +774,10 @@ assert(!meOkfOwnRebuilt.includes('type: Video') && meOkfOwnRebuilt.split('\nreso
 
 // 61.6: main.ts passes the settings when creating, rebuilding and refreshing Media Extended notes
 const meOkfMain = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-assert.strictEqual(meOkfMain.split('...this.mediaExtendedKeys(),').length - 1, 2);
-assert(meOkfMain.includes('keepExtraFrontmatter(existingContent, noteContent, this.mediaExtendedKeys())'));
+// New and rebuilt notes pass the chosen one-line description too (Test 63); Refresh passes none
+assert.strictEqual(meOkfMain.split('...this.mediaExtendedKeys(okfDescription),').length - 1, 1);
+assert.strictEqual(meOkfMain.split('...this.mediaExtendedKeys(),').length - 1, 1);
+assert(meOkfMain.includes('keepExtraFrontmatter(existingContent, noteContent, this.mediaExtendedKeys(okfDescription))'));
 assert(/type: this\.settings\.getMediaExtendedNoteType\(\)\.trim\(\) \|\| undefined,\s*resource: this\.settings\.getAddOkfFields\(\),/.test(meOkfMain));
 
 console.log('✓ type and resource in Media Extended notes passed');

@@ -61,6 +61,7 @@ import {
 	frontmatterDescriptionToUse,
 	frontmatterVideoDescription,
 	insertLinkAtCursor,
+	oneLineDescription,
 	regeneratedNoteUrl,
 	shouldOverwriteNoteType,
 	insertTextAt,
@@ -562,7 +563,8 @@ export class YouTubeSummarizerPlugin extends Plugin {
 				progress.setStage('Creating Media Extended note');
 
 				try {
-					const mediaNote = await this.createMediaExtendedCompanionNote(transcript, targetFile, mediaExtendedOptions);
+					// The summary note isn't written yet, so its new one-line description is passed along for the copy
+					const mediaNote = await this.createMediaExtendedCompanionNote(transcript, targetFile, mediaExtendedOptions, undefined, fmData.description);
 					if (mediaNote) {
 						const mediaFolder = this.settings.getMediaExtendedFolder().trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '') || 'Media Library';
 						const mediaLink = mediaFolder ? `${mediaFolder}/${mediaNote.basename}` : mediaNote.basename;
@@ -983,15 +985,65 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	}
 
 	/**
-	 * The `type` (from *Media Extended note type*) and whether to write the OKF `resource` (from *Add OKF fields*)
-	 * for a Media Extended note. Both are only added to a note that doesn't have them (see
-	 * `addMissingMediaExtendedKeys()`).
+	 * The `type` (from *Media Extended note type*), whether to write the OKF `resource` (from *Add OKF fields*) and
+	 * the OKF one-line `description` for a Media Extended note. Each is only added to a note that doesn't have it
+	 * (see `addMissingMediaExtendedKeys()`).
+	 * @param okfDescription - The one-line description to add (see `mediaExtendedOkfDescription()`); none on Refresh.
 	 */
-	private mediaExtendedKeys(): Pick<MediaExtendedMetadata, 'type' | 'resource'> {
+	private mediaExtendedKeys(okfDescription?: string): Pick<MediaExtendedMetadata, 'type' | 'resource' | 'okfDescription'> {
 		return {
 			type: this.settings.getMediaExtendedNoteType().trim() || undefined,
 			resource: this.settings.getAddOkfFields(),
+			okfDescription,
 		};
+	}
+
+	/**
+	 * Chooses the OKF one-line `description` for a new or rebuilt Media Extended note, cheapest first: nothing when
+	 * *Add OKF fields* is off or the note already has a one-line `description`; otherwise the description of the
+	 * summary written in the same run, then the one-line description of the note the command started from, and only
+	 * then, with *Describe Media Extended notes* on, one AI request on the transcript (or the video's own description
+	 * when there is no transcript). A failed or rejected request leaves it out.
+	 * @param transcript - The video's fetched transcript and metadata.
+	 * @param originalFile - The note the command started from (a summary note, or the open note), if any.
+	 * @param existingContent - The Media Extended note being rebuilt, if there is one.
+	 * @param knownDescription - The description of the summary written in the same run, if any.
+	 */
+	private async mediaExtendedOkfDescription(
+		transcript: TranscriptResponse,
+		originalFile: TFile | null | undefined,
+		existingContent: string | undefined,
+		knownDescription: string | undefined
+	): Promise<string | undefined> {
+		if (!this.settings.getAddOkfFields()) {
+			return undefined;
+		}
+		if (existingContent !== undefined && !needsOkfDescription(existingContent)) {
+			return undefined;
+		}
+		const known = knownDescription?.trim();
+		if (known) {
+			return known;
+		}
+		if (originalFile) {
+			const copied = oneLineDescription(this.app.metadataCache.getFileCache(originalFile)?.frontmatter, await this.app.vault.cachedRead(originalFile));
+			if (copied) {
+				return copied;
+			}
+		}
+		if (!this.settings.getDescribeMediaExtendedNotes() || !this.provider?.describeVideo) {
+			return undefined;
+		}
+		const source = (transcript.lines ?? []).map((line) => line.text).join(' ').trim() || (transcript.description ?? '').trim();
+		if (!source) {
+			return undefined;
+		}
+		try {
+			return (await this.provider.describeVideo(source, transcript.title)) || undefined;
+		} catch (e) {
+			console.warn('Failed to write the Media Extended note description:', e);
+			return undefined;
+		}
 	}
 
 	/**
@@ -1176,12 +1228,15 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	 * Creates or updates a separate Media Extended companion note in the configured folder
 	 * and links it back to the original summary/transcript note.
 	 * Description/transcript inclusion defaults to the permanent settings unless overridden for this run.
+	 * @param knownDescription - The one-line description of a summary written in the same run, copied into the note's
+	 *   OKF `description` instead of asking the AI model for one (see `mediaExtendedOkfDescription()`).
 	 */
 	private async createMediaExtendedCompanionNote(
 		transcript: TranscriptResponse,
 		originalFile?: TFile | null,
 		runOptions?: Pick<MediaExtendedRunOptions, 'includeDescription' | 'includeTranscript'>,
-		existingCompanion?: TFile | null
+		existingCompanion?: TFile | null,
+		knownDescription?: string
 	): Promise<TFile | null> {
 		const { includeDescription, includeTranscript } = resolveCompanionNoteOptions(runOptions, this.settings);
 
@@ -1213,6 +1268,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			}
 		}
 
+		const okfDescription = await this.mediaExtendedOkfDescription(transcript, originalFile, existingContent, knownDescription);
 		const metadata: MediaExtendedMetadata = {
 			mxUid: existingMxUid,
 			videoId: transcript.videoId,
@@ -1225,7 +1281,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			likeCount: transcript.likeCount,
 			aspectRatio: transcript.aspectRatio,
 			cover: await YouTubeService.getCoverUrl(transcript.videoId),
-			...this.mediaExtendedKeys(),
+			...this.mediaExtendedKeys(okfDescription),
 		};
 
 		let formattedTranscript = '';
@@ -1252,7 +1308,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 				// Keep frontmatter properties the user added to the existing note
 				await this.app.vault.modify(
 					existingFile,
-					existingContent ? keepExtraFrontmatter(existingContent, noteContent, this.mediaExtendedKeys()) : noteContent
+					existingContent ? keepExtraFrontmatter(existingContent, noteContent, this.mediaExtendedKeys(okfDescription)) : noteContent
 				);
 				return existingFile;
 			} else {
