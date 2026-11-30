@@ -125,7 +125,7 @@ None at this time.
   - **`scratch/test_real_source.mjs`:** add `renameLegacyMediaExtendedDescription` and `oneLineDescription` to the mutation list.
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-8:** Document the work:
+- [x] **TASK-8:** Document the work:
   - **README:**
     - the companion note example uses `video_description`;
     - the *Add OKF Fields* section explains the Media Extended `description`;

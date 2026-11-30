@@ -181,7 +181,7 @@ Each field is only added to a note that doesn't have it; a value already there i
 | Retrieve video transcript (no AI) | | ✓ | ✓ |
 | *Refresh video metadata* | | ✓ | |
 
-Media Extended notes get only `resource`, after `video`, and only when `video` is a web address. They get no `generated`, and their `description` stays the video's own description.
+Media Extended notes get `resource`, after `video`, only when `video` is a web address, and no `generated`. A new or rebuilt Media Extended note without a one-line `description` gets one after `type`, copied from the video's summary note when that has one (no AI request); otherwise it's written by AI when *Describe Media Extended notes* is on. *Refresh video metadata* never adds a `description`.
 
 **Set Note Title from Video**: When summarizing into a blank note, automatically renames it to the sanitized title of the YouTube video, ensuring safe filenames across Windows, macOS, Linux, and Obsidian wikilinks. New notes created in the video summaries folder are always named after the video.
 
@@ -200,6 +200,8 @@ Everything about the optional [Media Extended](https://github.com/aidenlx/media-
 **Media Extended Notes Folder**: Vault folder where separate Media Extended companion notes will be created. Defaults to `"Media Library"` in the vault root.
 
 **Media Extended Note Type**: The value written to the `type` property at the top of Media Extended notes. Defaults to `Video`. Leave it blank to leave `type` out. New and rebuilt Media Extended notes and *Refresh video metadata* add `type` to a note without one; a `type` a note already has is never replaced.
+
+**Describe Media Extended Notes**: With *Add OKF fields* on, gives new and rebuilt Media Extended notes a one-line `description` when none can be copied from the video's summary note, using one extra, small AI request on the transcript (or the video's description when there's no transcript). On by default; it does nothing while *Add OKF fields* is off. A reply that doesn't pass the checks, or a failed request, leaves `description` out.
 
 **Embed Cover in Media Extended Notes**: Adds the video cover as an inline image (`![Cover](https://i.ytimg.com/...)`) at the top of the body of new Media Extended companion notes, using the same URL as the `cover` frontmatter. Enabled by default.
 
@@ -330,7 +332,7 @@ Re-fetches a video's metadata from YouTube and refreshes the frontmatter of vide
 
 What gets refreshed:
 - **Video summary notes** (notes with `video_url` frontmatter): `title`, `host` and `platform` (from the note's `video_url`), channel fields, `thumbnail` (with low-resolution fallback), `duration`, `published_at`, `view_count`, `like_count`, `aspect_ratio`, playlist fields (when *Discover playlist from creator* is on), `type` (added when missing, and replaced as *Replace existing note type* says), `resource` (added when missing, with *Add OKF fields* on), and `video_description` (when *Add description to frontmatter* is on; an older note's `description` property is renamed to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`; a one-line `description` is never changed).
-- **Media Extended notes**: all Media Extended frontmatter fields, including `cover` and `aspect_ratio`, keeping the existing `mx-uid`. `type` (from *Media Extended note type*) and, with *Add OKF fields* on, `resource` are added when missing and never replaced.
+- **Media Extended notes**: all Media Extended frontmatter fields, including `cover` and `aspect_ratio`, keeping the existing `mx-uid`. `type` (from *Media Extended note type*) and, with *Add OKF fields* on, `resource` are added when missing and never replaced. The video's description goes in `video_description`; a note made before 1.26.0 has its `description` renamed to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`. A one-line `description` is never changed.
 
 What's never changed: the note body, `tags`, AI-extracted `thumbnail_text` and `topic`, `video_url`, `created`, the OKF `description`, `resource` and `generated` a note already has, your `watch_later` / `favorite` checkboxes (added unticked if the note doesn't have them yet), and any frontmatter properties the plugin doesn't manage. No AI model is used.
 
@@ -446,7 +448,7 @@ type: Video
 mx-uid: vcxchy79gecb4s69v25oxq9s
 video: https://www.youtube.com/watch?v=dQw4w9WgXcQ
 title: "Video Title"
-description: |-
+video_description: |-
   Complete video description...
 duration: 214
 creator: Channel Name

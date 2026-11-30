@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
--   **`type` and `resource` in Media Extended notes**: Media Extended notes get a `type` property as their first line, set by the new *Media Extended note type* setting (default `Video`; blank leaves it out). With *Add OKF fields* on, they also get the OKF `resource`, the same URL as `video`, on the line after it. New notes, rebuilt notes and *Refresh video metadata* add whichever is missing, and a value a note already has is never replaced or moved. Media Extended notes get no `generated`, and their `description` is unchanged.
+-   **`type` and `resource` in Media Extended notes**: Media Extended notes get a `type` property as their first line, set by the new *Media Extended note type* setting (default `Video`; blank leaves it out). With *Add OKF fields* on, they also get the OKF `resource`, the same URL as `video`, on the line after it. New notes, rebuilt notes and *Refresh video metadata* add whichever is missing, and a value a note already has is never replaced or moved. Media Extended notes get no `generated`.
+-   **One-line `description` in Media Extended notes**: with *Add OKF fields* on, a new or rebuilt Media Extended note without a one-line `description` gets one after `type`. It's copied from the video's summary note when that has one, with no AI request. Otherwise the new *Describe Media Extended notes* setting (on by default) writes one with one small AI request. *Refresh video metadata* never adds one.
+
+### Changed
+
+-   **Media Extended notes keep the video's description in `video_description`**, as summary notes do since 1.23.0, leaving `description` for a one-line summary. *Refresh video metadata* and rebuilding rename an older note's `description` to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`. A one-line `description` is never changed. Media Extended identifies and plays notes by `mx-uid` and `video`, so moving the key doesn't affect playback.
 
 ---
 
