@@ -163,7 +163,7 @@ None at this time.
   - **`scratch/test_real_source.mjs`:** adds the new functions to the mutation list.
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-10:** Document the work:
+- [x] **TASK-10:** Document the work:
   - **README:**
     - an *Add OKF fields* paragraph with the three properties and the table of which command writes what;
     - the properties in the Features list, marked as optional;
