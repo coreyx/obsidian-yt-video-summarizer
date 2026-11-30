@@ -25,7 +25,7 @@ None at this time.
 ### Frontmatter merging
 
 #### [MODIFY] `src/utils/frontmatter.ts`
-- [ ] **TASK-1:** In `mergeFrontmatter()`, when a key in `targetKeys` is replaced, skip the old value's continuation lines:
+- [x] **TASK-1:** In `mergeFrontmatter()`, when a key in `targetKeys` is replaced, skip the old value's continuation lines:
   - Add an `inReplacedBlock` flag, set when a target key's line is replaced and cleared at the next line that isn't indented, a `- ` list item or blank, using the test `inTypeBlock` uses.
   - Lines added right after the replaced line are still added: `resource`, `host` and `platform` after `video_url`.
   - Update the `mergeFrontmatter()` doc comment to say that a replaced value's block lines are dropped.

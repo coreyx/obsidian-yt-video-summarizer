@@ -347,6 +347,8 @@ export function needsOkfDescription(content: string): boolean {
 /**
  * Merges new frontmatter metadata into an existing raw YAML string.
  * Preserves other frontmatter properties and merges tags (unless excludeTags is true).
+ * A managed property that is replaced (`title`, `video_url`, `thumbnail_text` and the other video metadata) is
+ * written on one line, and the lines of its old value are dropped when it was a block or an indented list.
  * New topics replace the note's `topic` list; when no topics are given, the existing list is kept.
  * `created` is added only when the note doesn't have it yet. `host` and `platform` replace the note's values, or
  * are inserted right after `video_url` when the note doesn't have them. A new `video_description` replaces the note's
@@ -412,6 +414,10 @@ export function mergeFrontmatter(
 	let inTopicBlock = false;
 	// Set while skipping the indented or list lines of a `type` block value that is being replaced
 	let inTypeBlock = false;
+	// Set while skipping the old value's lines after a managed property (`targetKeys`) is replaced: a `|-` or `>`
+	// block, or an indented list. Obsidian writes multi-line text such as `thumbnail_text` as a block whenever it
+	// re-saves the frontmatter, and leaving those lines under the new one-line value would break the YAML.
+	let inReplacedBlock = false;
 	let inTagsBlock = false;
 	let inDescBlock = false;
 	const existingTags: string[] = [];
@@ -431,6 +437,13 @@ export function mergeFrontmatter(
 				continue;
 			}
 			inTypeBlock = false;
+		}
+
+		if (inReplacedBlock) {
+			if (/^\s/.test(line) || /^-(\s|$)/.test(line) || line.trim() === '') {
+				continue;
+			}
+			inReplacedBlock = false;
 		}
 
 		if (inDescBlock) {
@@ -517,6 +530,8 @@ export function mergeFrontmatter(
 			if (key in targetKeys) {
 				newLines.push(targetKeys[key]);
 				updatedKeys.add(key);
+				inReplacedBlock = true;
+				inDescBlock = false;
 				if (key === 'video_url') {
 					if (addResource) {
 						newLines.push(resourceLine);
