@@ -1,5 +1,27 @@
 # Release Notes - YouTube Video Summarizer
 
+## v1.24.0
+
+### Highlights
+
+YouTube Video Summarizer v1.24.0 says what kind of note each summary is:
+
+* 🏷️ **`type` Property**: Video summary notes now start with `type: Video Summary`, so a base or a search can find them by kind. You choose the value in settings.
+
+### What's Changed in v1.24.0
+
+#### 🏷️ `type` Property
+* New summaries, regenerated summaries and the transcript command write `type` as the note's first property.
+* *Refresh video metadata* adds it to the notes you already have.
+* The new *Note type* setting, under *Summary notes*, sets the value. It's `Video Summary` by default. Leave it blank to write no `type`.
+* The new *Replace existing note type* setting decides what happens when a note already has a `type`:
+  * *Only in the video summaries folder* (default): it's replaced in notes inside your video summaries folder and its subfolders, and kept everywhere else.
+  * *Never*: it's always kept.
+  * *Always*: it's always replaced.
+* A note without `type` gets one in every mode.
+
+---
+
 ## v1.23.1
 
 ### Highlights

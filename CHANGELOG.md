@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.24.0] - 2026-11-30
+
 ### Added
 
 -   **`type` property**: video summary notes get a `type` text property as their first frontmatter line, set by the new *Note type* setting (default `Video Summary`; blank leaves it out). The new *Replace existing note type* setting decides when *Refresh video metadata*, regenerating a summary and the transcript command replace a `type` a note already has: *Only in the video summaries folder* (default), *Never* or *Always*. A note without `type` gets it in every mode.
