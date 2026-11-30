@@ -213,12 +213,39 @@ function buildVideoDescriptionLines(description: string): string[] {
 }
 
 /**
+ * Tells whether the text after `description:` on a summary note's key line is in a form plugin versions before
+ * 1.23.0 wrote for the YouTube description: a block scalar (`|-` and its variants) or an empty value. Those are the
+ * only forms they wrote, so any other value, such as a one-line summary added by another tool, isn't the old property.
+ * @param value - The rest of the key line after the colon, e.g. ` |-` or ` Explains how to ...`.
+ */
+export function isLegacyDescriptionValue(value: string): boolean {
+	const trimmed = value.replace(/\s+#.*$/, '').trim();
+	return trimmed === '' || trimmed === '""' || trimmed === "''" || /^[|>](?:[-+]?[1-9]?|[1-9][-+])$/.test(trimmed);
+}
+
+/**
+ * Tells whether a note keeps its YouTube description in the `description` property used before 1.23.0: it has no
+ * `video_description`, and its `description` is in a form older versions wrote (see `isLegacyDescriptionValue()`).
+ * Obsidian's parsed frontmatter can't tell a `|-` block from a plain string, so this reads the raw text.
+ * @param content - The note's full text.
+ */
+export function hasLegacyDescription(content: string): boolean {
+	const yaml = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+	if (yaml === undefined || /^video_description:/m.test(yaml)) {
+		return false;
+	}
+	const descriptionLine = yaml.match(/^description:(.*)$/m);
+	return descriptionLine !== null && isLegacyDescriptionValue(descriptionLine[1]);
+}
+
+/**
  * Merges new frontmatter metadata into an existing raw YAML string.
  * Preserves other frontmatter properties and merges tags (unless excludeTags is true).
  * New topics replace the note's `topic` list; when no topics are given, the existing list is kept.
  * `created` is added only when the note doesn't have it yet. `host` and `platform` replace the note's values, or
  * are inserted right after `video_url` when the note doesn't have them. A new `video_description` replaces the note's
- * `video_description`, or its older `description` property in place, so the note never keeps both.
+ * `video_description`, or is written in place of a `description` property from before 1.23.0 (a block or empty value, in a note
+ * without `video_description`; see `isLegacyDescriptionValue()`). Any other `description` is kept unchanged.
  */
 export function mergeFrontmatter(
 	rawYaml: string,
@@ -337,15 +364,18 @@ export function mergeFrontmatter(
 				continue;
 			}
 
-			// Notes summarized before the rename have `description`; a fresh description takes over its place
-			if (key === 'video_description' || key === 'description') {
+			// Notes summarized before the rename have their YouTube description in `description`, and a fresh
+			// description takes over its place. Any other `description` (e.g. a one-line summary written by another
+			// tool) isn't ours, so it's kept as it is.
+			const isOwnDescription = key === 'video_description'
+				|| (key === 'description' && !existingKeyNames.has('video_description') && isLegacyDescriptionValue(keyMatch[2]));
+			if (isOwnDescription) {
 				if (data.video_description === undefined) {
 					newLines.push(line);
 					continue;
 				}
 				inDescBlock = true;
-				const isLegacyBesideNew = key === 'description' && existingKeyNames.has('video_description');
-				if (!isLegacyBesideNew && !updatedKeys.has('video_description')) {
+				if (!updatedKeys.has('video_description')) {
 					newLines.push(...buildVideoDescriptionLines(data.video_description));
 					updatedKeys.add('video_description');
 				}

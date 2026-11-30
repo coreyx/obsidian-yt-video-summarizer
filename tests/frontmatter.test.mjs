@@ -719,7 +719,7 @@ const untouched = realFrontmatter.mergeFrontmatter(withLegacy, descDataWithout, 
 assert(untouched.includes('description: |-\n  Legacy 1\n\n  Legacy 2\ncustom: kept'));
 assert(!descKeys(untouched).includes('video_description'));
 
-// 51.4: A note with both properties ends up with only the new one, wherever the old one sat
+// 51.4: A note with both properties keeps its description unchanged, wherever it sits, and only video_description is refreshed
 for (const both of [
 	'description: |-\n  Legacy\nvideo_description: |-\n  Old\ncustom: kept',
 	'video_description: |-\n  Old\ndescription: |-\n  Legacy\ncustom: kept',
@@ -727,8 +727,9 @@ for (const both of [
 	const merged = realFrontmatter.mergeFrontmatter(both, descData, { excludeTags: true });
 	const keys = descKeys(merged);
 	assert.strictEqual(keys.filter((key) => key === 'video_description').length, 1);
-	assert(!keys.includes('description'));
-	assert(!merged.includes('Legacy') && !merged.includes('Old'));
+	assert(merged.includes('description: |-\n  Legacy\n'));
+	assert(merged.includes(freshBlock));
+	assert(!merged.includes('Old'));
 }
 
 // 51.5: A note with neither gets video_description added
