@@ -280,3 +280,15 @@ assert.strictEqual(okfSettings.manager.getAddOkfFields(), false);
 assert.strictEqual(okfSettings.lastSaved().addOkfFields, false);
 
 console.log('✓ Add OKF fields setting passed');
+
+// Test 62: The Media Extended note type setting defaults to Video, keeps a saved blank value, and saves changes
+console.log('Testing the Media Extended note type setting...');
+assert.strictEqual((await loadSettingsManager(null)).manager.getMediaExtendedNoteType(), 'Video');
+assert.strictEqual((await loadSettingsManager({ settings: { mediaExtendedNoteType: '' } })).manager.getMediaExtendedNoteType(), '');
+const mediaTypeSettings = await loadSettingsManager({ settings: { mediaExtendedNoteType: 'Clip' } });
+assert.strictEqual(mediaTypeSettings.manager.getMediaExtendedNoteType(), 'Clip');
+mediaTypeSettings.manager.updateMediaExtendedNoteType('Talk');
+assert.strictEqual(mediaTypeSettings.manager.getMediaExtendedNoteType(), 'Talk');
+assert.strictEqual(mediaTypeSettings.lastSaved().mediaExtendedNoteType, 'Talk');
+
+console.log('✓ Media Extended note type setting passed');

@@ -156,6 +156,8 @@ try {
 		['src/utils/frontmatter.ts', 'buildResourceLine'],
 		['src/utils/frontmatter.ts', 'buildGeneratedLines'],
 		['src/utils/frontmatter.ts', 'insertAfterKey'],
+		['src/utils/frontmatter.ts', 'addMissingMediaExtendedKeys'],
+		['src/utils/frontmatter.ts', 'withoutMediaExtendedKeys'],
 		['src/services/youtube.ts', 'extractMetadataFromPlayerData'],
 		['src/services/providers/openai.ts', 'buildChatCompletionParams'],
 		['src/services/providers/openai.ts', 'toLegacyMaxTokensParams'],

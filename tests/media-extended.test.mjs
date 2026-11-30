@@ -699,3 +699,82 @@ assert.deepStrictEqual(
 );
 
 console.log('✓ Media Extended plugin detection, default, and settings grouping passed');
+
+// Test 61: Media Extended notes get type and an OKF resource, only when missing and never replacing a note's own
+console.log('Testing type and resource in Media Extended notes...');
+const meOkf = await loadSource('src/utils/frontmatter.ts');
+const meOkfUrl = 'https://www.youtube.com/watch?v=abc123def45';
+const meOkfMeta = {
+	mxUid: 'exampleuid0001',
+	videoId: 'abc123def45',
+	title: 'Example Video Title: Part One',
+	description: 'The video description.\n\nSecond paragraph.',
+	duration: 312,
+	creator: 'Example Channel',
+	cover: 'https://img.example/cover.jpg',
+	aspectRatio: '16 / 9',
+};
+
+// 61.1: With no type and resource off, new frontmatter is byte for byte what it was
+const meOkfOffExpected = [
+	'---',
+	'mx-uid: exampleuid0001',
+	`video: ${meOkfUrl}`,
+	'title: "Example Video Title: Part One"',
+	'description: |-',
+	'  The video description.',
+	'',
+	'  Second paragraph.',
+	'duration: 312',
+	'creator: Example Channel',
+	'cover: "https://img.example/cover.jpg"',
+	'aspect_ratio: 16 / 9',
+	'---',
+].join('\n');
+assert.strictEqual(meOkf.buildMediaExtendedFrontmatter(meOkfMeta), meOkfOffExpected);
+assert.strictEqual(meOkf.buildMediaExtendedFrontmatter({ ...meOkfMeta, type: '  ', resource: false }), meOkfOffExpected);
+
+// 61.2: With both on, type is first and resource follows video with the same URL; description stays the block
+const meOkfOn = meOkf.buildMediaExtendedFrontmatter({ ...meOkfMeta, type: 'Video', resource: true });
+assert(meOkfOn.startsWith(`---\ntype: Video\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\nresource: ${meOkfUrl}\ntitle: `));
+assert(meOkfOn.includes('description: |-\n  The video description.'));
+assert(meOkf.buildMediaExtendedNote({ ...meOkfMeta, type: 'Video' }, '', undefined, {}).startsWith('---\ntype: Video\nmx-uid: '));
+
+// 61.3: addMissingMediaExtendedKeys() adds only what's missing, in place, and keeps a note's own values
+const meOkfAdd = meOkf.addMissingMediaExtendedKeys;
+assert.strictEqual(meOkfAdd(`mx-uid: u\nvideo: ${meOkfUrl}\ntitle: T`, { type: 'Video', resource: true }), `type: Video\nmx-uid: u\nvideo: ${meOkfUrl}\nresource: ${meOkfUrl}\ntitle: T`);
+assert.strictEqual(meOkfAdd(`mx-uid: u\ntype: Clip\nvideo: ${meOkfUrl}\nresource: https://other.example/v`, { type: 'Video', resource: true }), `mx-uid: u\ntype: Clip\nvideo: ${meOkfUrl}\nresource: https://other.example/v`);
+assert.strictEqual(meOkfAdd(`video: "${meOkfUrl}"`, { resource: true }), `video: "${meOkfUrl}"\nresource: ${meOkfUrl}`);
+assert.strictEqual(meOkfAdd('video: Videos/local-clip.mp4\ntitle: T', { resource: true }), 'video: Videos/local-clip.mp4\ntitle: T');
+assert.strictEqual(meOkfAdd(`media: ${meOkfUrl}\ntitle: T`, { resource: true }), `media: ${meOkfUrl}\ntitle: T`);
+assert.strictEqual(meOkfAdd(`video: ${meOkfUrl}`, { type: '', resource: false }), `video: ${meOkfUrl}`);
+
+// 61.4: Refresh adds missing values in place, keeps a note's own, and leaves the description block alone
+const meOkfOld = `---\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\ntitle: Old Title\ndescription: |-\n  Old description.\nduration: 300\ncreator: Example Channel\ncover: "x"\naspect_ratio: 16 / 9\ncustom: kept\n---\nBody`;
+const meOkfRefreshed = meOkf.refreshMediaExtendedNoteContent(meOkfOld, { ...meOkfMeta, type: 'Video', resource: true });
+assert(meOkfRefreshed.startsWith(`---\ntype: Video\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\nresource: ${meOkfUrl}\ntitle: `));
+assert(meOkfRefreshed.includes('description: |-\n  The video description.') && meOkfRefreshed.endsWith('custom: kept\n---\nBody'));
+assert(!/^(?:type|resource):/m.test(meOkf.refreshMediaExtendedNoteContent(meOkfOld, meOkfMeta)));
+const meOkfOwn = meOkfOld.replace('custom: kept', 'type: Clip\nresource: https://other.example/v\ncustom: kept');
+const meOkfOwnRefreshed = meOkf.refreshMediaExtendedNoteContent(meOkfOwn, { ...meOkfMeta, type: 'Video', resource: true });
+assert(meOkfOwnRefreshed.includes('type: Clip\nresource: https://other.example/v\ncustom: kept'));
+assert(!meOkfOwnRefreshed.includes('type: Video') && meOkfOwnRefreshed.split('\nresource:').length === 2);
+const meOkfMediaOnly = meOkf.refreshMediaExtendedNoteContent(meOkfOld.replace(`video: ${meOkfUrl}`, `media: ${meOkfUrl}`), { ...meOkfMeta, type: 'Video', resource: true });
+assert(meOkfMediaOnly.startsWith('---\ntype: Video\n') && !/^(?:video|resource):/m.test(meOkfMediaOnly));
+
+// 61.5: Rebuilding (keepExtraFrontmatter) does the same
+const meOkfFresh = meOkf.buildMediaExtendedNote({ ...meOkfMeta, type: 'Video', resource: true }, '', undefined, {});
+const meOkfRebuilt = meOkf.keepExtraFrontmatter(meOkfOld, meOkfFresh, { type: 'Video', resource: true });
+assert(meOkfRebuilt.startsWith(`---\ntype: Video\nmx-uid: exampleuid0001\nvideo: ${meOkfUrl}\nresource: ${meOkfUrl}\ntitle: `));
+assert(meOkfRebuilt.includes('custom: kept'));
+const meOkfOwnRebuilt = meOkf.keepExtraFrontmatter(meOkfOwn, meOkfFresh, { type: 'Video', resource: true });
+assert(meOkfOwnRebuilt.includes('type: Clip\nresource: https://other.example/v\ncustom: kept'));
+assert(!meOkfOwnRebuilt.includes('type: Video') && meOkfOwnRebuilt.split('\nresource:').length === 2);
+
+// 61.6: main.ts passes the settings when creating, rebuilding and refreshing Media Extended notes
+const meOkfMain = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+assert.strictEqual(meOkfMain.split('...this.mediaExtendedKeys(),').length - 1, 2);
+assert(meOkfMain.includes('keepExtraFrontmatter(existingContent, noteContent, this.mediaExtendedKeys())'));
+assert(/type: this\.settings\.getMediaExtendedNoteType\(\)\.trim\(\) \|\| undefined,\s*resource: this\.settings\.getAddOkfFields\(\),/.test(meOkfMain));
+
+console.log('✓ type and resource in Media Extended notes passed');

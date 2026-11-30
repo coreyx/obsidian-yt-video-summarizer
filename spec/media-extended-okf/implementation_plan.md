@@ -79,7 +79,7 @@ None at this time.
 ### Tests and docs
 
 #### [MODIFY] `tests/media-extended.test.mjs`, `tests/settings.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-6:** Add tests, using made-up values only:
+- [x] **TASK-6:** Add tests, using made-up values only:
   - **Test 61, Media Extended frontmatter** (`tests/media-extended.test.mjs`):
     - **Settings off:** with `type` blank and `resource` off, the output is byte for byte as before.
     - **Settings on:** a new note starts with `type: Video`, and `resource` follows `video` with the same URL.
