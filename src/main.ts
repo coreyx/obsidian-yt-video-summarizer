@@ -983,6 +983,18 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	}
 
 	/**
+	 * The `type` (from *Media Extended note type*) and whether to write the OKF `resource` (from *Add OKF fields*)
+	 * for a Media Extended note. Both are only added to a note that doesn't have them (see
+	 * `addMissingMediaExtendedKeys()`).
+	 */
+	private mediaExtendedKeys(): Pick<MediaExtendedMetadata, 'type' | 'resource'> {
+		return {
+			type: this.settings.getMediaExtendedNoteType().trim() || undefined,
+			resource: this.settings.getAddOkfFields(),
+		};
+	}
+
+	/**
 	 * The `created` value for a note, from its file's creation time, and with *Add OKF fields* on the OKF
 	 * `generated` mapping for the same moment, with the UTC offset (see `noteCreatedMoment()`).
 	 * @param creationTimeMs - The file's creation time (`TFile.stat.ctime`), or `undefined` when there's no file.
@@ -1213,6 +1225,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			likeCount: transcript.likeCount,
 			aspectRatio: transcript.aspectRatio,
 			cover: await YouTubeService.getCoverUrl(transcript.videoId),
+			...this.mediaExtendedKeys(),
 		};
 
 		let formattedTranscript = '';
@@ -1237,7 +1250,10 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		try {
 			if (existingFile) {
 				// Keep frontmatter properties the user added to the existing note
-				await this.app.vault.modify(existingFile, existingContent ? keepExtraFrontmatter(existingContent, noteContent) : noteContent);
+				await this.app.vault.modify(
+					existingFile,
+					existingContent ? keepExtraFrontmatter(existingContent, noteContent, this.mediaExtendedKeys()) : noteContent
+				);
 				return existingFile;
 			} else {
 				return await this.app.vault.create(targetPath, noteContent);
@@ -1727,6 +1743,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 					likeCount: metadata.likeCount,
 					cover,
 					aspectRatio: metadata.aspectRatio,
+					...this.mediaExtendedKeys(),
 				})
 			);
 			return { status: 'success', message: 'Refreshed Media Extended note frontmatter', url };

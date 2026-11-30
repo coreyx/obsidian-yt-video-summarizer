@@ -69,7 +69,7 @@ None at this time.
 ### Wiring
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-5:** Pass the values everywhere a Media Extended note is built:
+- [x] **TASK-5:** Pass the values everywhere a Media Extended note is built:
   - **The metadata in `createMediaExtendedCompanionNote()`** (new notes, rebuilds, and *Create missing Media Extended notes*) sets:
     - `type: this.settings.getMediaExtendedNoteType().trim() || undefined`;
     - `resource: this.settings.getAddOkfFields()`.
