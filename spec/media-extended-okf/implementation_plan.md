@@ -38,7 +38,7 @@ None at this time.
 ### Frontmatter
 
 #### [MODIFY] `src/utils/frontmatter.ts`
-- [ ] **TASK-1:** Write `type` and `resource` in new Media Extended notes:
+- [x] **TASK-1:** Write `type` and `resource` in new Media Extended notes:
   - **`MediaExtendedMetadata`:** add `type?: string` (the note's kind, written first; left out when unset or blank) and `resource?: boolean` (whether to write the OKF `resource`, the same URL as `video`), each with a doc comment.
   - **`buildMediaExtendedFrontmatter()`:** writes `type` with the private `buildTypeLine()` the summary notes use, right after `---`, and `resource: <video URL>` right after the `video:` line. It writes them in the same unquoted form as `video`.
 - [ ] **TASK-2:** Add them to existing notes only when missing:

@@ -1045,6 +1045,16 @@ export interface MediaExtendedMetadata {
 	likeCount?: number;
 	cover?: string;
 	aspectRatio?: string;
+	/**
+	 * The note's kind, from the *Media Extended note type* setting (e.g. `Video`), written as the first property.
+	 * Left out when unset or blank. A note that already has `type` keeps it.
+	 */
+	type?: string;
+	/**
+	 * Whether to write the OKF `resource` property (the same URL as `video`) on the line after `video`. Set from the
+	 * *Add OKF fields* setting. A note that already has `resource` keeps it.
+	 */
+	resource?: boolean;
 }
 
 /**
@@ -1083,8 +1093,15 @@ export function buildMediaExtendedFrontmatter(data: MediaExtendedMetadata): stri
 	const aspectRatio = data.aspectRatio || '427 / 240';
 
 	const lines: string[] = ['---'];
+	const typeLine = buildTypeLine(data);
+	if (typeLine) {
+		lines.push(typeLine);
+	}
 	lines.push(`mx-uid: ${mxUid}`);
 	lines.push(`video: ${videoUrl}`);
+	if (data.resource) {
+		lines.push(`resource: ${videoUrl}`);
+	}
 	if (data.title.includes(':') || data.title.includes('"') || data.title.includes("'") || data.title.includes('#')) {
 		lines.push(`title: ${JSON.stringify(data.title)}`);
 	} else {
