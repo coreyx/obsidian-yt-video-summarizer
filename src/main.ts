@@ -61,6 +61,7 @@ import {
 	frontmatterDescriptionToUse,
 	frontmatterVideoDescription,
 	insertLinkAtCursor,
+	regeneratedNoteUrl,
 	shouldOverwriteNoteType,
 	insertTextAt,
 	normalizeFolderSetting,
@@ -797,7 +798,11 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			const describe = existing && this.settings.getAddOkfFields()
 				? needsOkfDescription(await this.app.vault.cachedRead(existing))
 				: true;
-			const { bodyContent, fmData } = await this.buildSummaryNoteParts(transcript, url, thumbnailUrl, undefined, progress, describe);
+			// A regenerated note keeps its own video_url (e.g. a youtu.be link), so host and resource stay consistent with it
+			const noteUrl = existing
+				? regeneratedNoteUrl(this.app.metadataCache.getFileCache(existing)?.frontmatter?.video_url, url, videoId)
+				: url;
+			const { bodyContent, fmData } = await this.buildSummaryNoteParts(transcript, noteUrl, thumbnailUrl, undefined, progress, describe);
 			const body = addRelatedLink(bodyContent, file.path.replace(/\.md$/, ''));
 
 			progress.setStage('Writing note');

@@ -27,7 +27,7 @@ None at this time.
   - Otherwise it returns `fallbackUrl`.
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-2:** In `createSummaryNoteForMediaExtendedNote()`, when an existing summary note is being regenerated:
+- [x] **TASK-2:** In `createSummaryNoteForMediaExtendedNote()`, when an existing summary note is being regenerated:
   - set `noteUrl = regeneratedNoteUrl(<its cached frontmatter video_url>, url, videoId)`;
   - pass `noteUrl` to `buildSummaryNoteParts()` instead of `url`.
 
