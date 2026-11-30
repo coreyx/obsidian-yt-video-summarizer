@@ -14,7 +14,7 @@ Generate AI-powered summaries of YouTube videos directly in Obsidian using Gemin
 -   🎥 **Transcript Extraction**: Extract accurate transcripts from YouTube videos using lightweight InnerTube support.
 -   🤖 **Multi-Provider AI Summaries**: Generate rich summaries using Gemini, OpenAI, Anthropic (Claude), and OpenAI/Anthropic-compatible providers (OpenRouter, Grok, Ollama, LM Studio, etc.).
 -   🏠 **LM Studio & Local OpenAI-Compatible Server Support**: One-click auto-detection for local [LM Studio](https://lmstudio.ai/) instances and full compatibility with local or self-hosted OpenAI-compatible servers (Ollama, LocalAI, vLLM, OpenRouter) with zero cloud token cost.
--   📄 **Rich YAML Frontmatter**: Automatically stores `title`, `video_url`, `host` (the video's site, e.g. `youtube.com` or `youtu.be`), `platform` (`youtube`), `channel_name`, `channel_username` (e.g. `@creator`), `channel_url`, `thumbnail`, `thumbnail_text`, `duration` (seconds), `published_at` (the video's publish date and time, in your local time), `view_count`, `like_count`, `aspect_ratio`, `video_description` (the video's description), `topic` (up to 3 AI-inferred topics, e.g. `Machine Learning`), `created` (the local date and time the note was summarized and saved), and `tags`. Video stats are included when YouTube provides them. Every summary note also gets `watch_later` and `favorite` checkbox properties (unticked) for you to use.
+-   📄 **Rich YAML Frontmatter**: Automatically stores `type` (the note's kind, `Video Summary` by default; see *Note Type*), `title`, `video_url`, `host` (the video's site, e.g. `youtube.com` or `youtu.be`), `platform` (`youtube`), `channel_name`, `channel_username` (e.g. `@creator`), `channel_url`, `thumbnail`, `thumbnail_text`, `duration` (seconds), `published_at` (the video's publish date and time, in your local time), `view_count`, `like_count`, `aspect_ratio`, `video_description` (the video's description), `topic` (up to 3 AI-inferred topics, e.g. `Machine Learning`), `created` (the local date and time the note was summarized and saved), and `tags`. Video stats are included when YouTube provides them. Every summary note also gets `watch_later` and `favorite` checkbox properties (unticked) for you to use.
 -   👁️ **Thumbnail Vision & Text Recognition (OCR)**: Uses multimodal vision models to transcribe visible text, titles, and overlays from the video thumbnail.
 -   📝 **Video Description Preservation**: Stores the creator's complete video description in frontmatter, and on demand adds it to the note body with every timestamp converted into a clickable link to that moment in the video.
 -   🏷️ **Semantic Topic & YouTube Metadata Tagging**: Combines creator video tags from YouTube Data API / metadata, hashtags from the title and description, and AI topic analysis to tag notes in YAML frontmatter or inline.
@@ -163,6 +163,10 @@ Lower values (closer to 0) produce more consistent and focused summaries, while 
 
 **Video Summaries Folder**: Default / fallback folder for new video summary notes, used when you summarize from a note that already has content or frontmatter. Defaults to `Video Summaries` in the vault root.
 
+**Note Type**: The value written to the `type` property at the top of new video summary notes. Defaults to `Video Summary`. Quotes are added only when YAML needs them (e.g. for `true` or a value with a colon). Leave it blank to leave `type` out; existing values are then left alone.
+
+**Replace Existing Note Type**: What *Refresh video metadata*, regenerating a summary and the transcript command do when a note already has a `type`. *Only in the video summaries folder* (the default) replaces it in notes in that folder or its subfolders and keeps it elsewhere, since notes outside the folder can have a video URL too; *Never* only adds `type` to notes without one; *Always* sets it in every note. A note without `type` gets it as its first property in every mode.
+
 **Set Note Title from Video**: When summarizing into a blank note, automatically renames it to the sanitized title of the YouTube video, ensuring safe filenames across Windows, macOS, Linux, and Obsidian wikilinks. New notes created in the video summaries folder are always named after the video.
 
 **Include Title in Note Body**: Includes the video title as a heading (`# Title`) in the note body. Disabled by default since the title is already preserved in the note filename and YAML frontmatter.
@@ -307,7 +311,7 @@ Re-fetches a video's metadata from YouTube and refreshes the frontmatter of vide
 - **A folder** (including subfolders): run `Refresh video metadata in folder...`, or right-click a folder → **Refresh video metadata in this folder**. Progress and per-note results appear in the batch report (`View last batch operation report & logs`)
 
 What gets refreshed:
-- **Video summary notes** (notes with `video_url` frontmatter): `title`, `host` and `platform` (from the note's `video_url`), channel fields, `thumbnail` (with low-resolution fallback), `duration`, `published_at`, `view_count`, `like_count`, `aspect_ratio`, playlist fields (when *Discover playlist from creator* is on), and `video_description` (when *Add description to frontmatter* is on; an older note's `description` property is renamed to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`; a one-line `description` is never changed).
+- **Video summary notes** (notes with `video_url` frontmatter): `title`, `host` and `platform` (from the note's `video_url`), channel fields, `thumbnail` (with low-resolution fallback), `duration`, `published_at`, `view_count`, `like_count`, `aspect_ratio`, playlist fields (when *Discover playlist from creator* is on), `type` (added when missing, and replaced as *Replace existing note type* says), and `video_description` (when *Add description to frontmatter* is on; an older note's `description` property is renamed to `video_description` where it sits, when it's a `|-` block or empty and the note has no `video_description`; a one-line `description` is never changed).
 - **Media Extended notes**: all Media Extended frontmatter fields, including `cover` and `aspect_ratio`, keeping the existing `mx-uid`.
 
 What's never changed: the note body, `tags`, AI-extracted `thumbnail_text` and `topic`, `video_url`, `created`, your `watch_later` / `favorite` checkboxes (added unticked if the note doesn't have them yet), and any frontmatter properties the plugin doesn't manage. No AI model is used.
@@ -353,6 +357,7 @@ The plugin generates structured notes with comprehensive YAML frontmatter and ma
 
 ```markdown
 ---
+type: Video Summary
 title: "Video Title"
 video_url: "https://www.youtube.com/watch?v=VIDEO_ID"
 host: "youtube.com"

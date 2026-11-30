@@ -119,7 +119,7 @@ None at this time. Decided with you:
 ### Docs
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-7:** Document it.
+- [x] **TASK-7:** Document it.
   - **README:** `type` in the property list and the example note, and both settings described under the summary-note settings.
   - **CHANGELOG:** an `Added` entry under Unreleased.
   - **DEVELOPMENT:** Tests 53 and 54 in the test table.
