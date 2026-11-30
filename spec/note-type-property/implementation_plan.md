@@ -78,7 +78,7 @@ None at this time. Decided with you:
 ### Wiring
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-4:** Set and pass `type`.
+- [x] **TASK-4:** Set and pass `type`.
   - **The 3 `FrontmatterData` builders** set `type: this.settings.getNoteType().trim() || undefined`:
     - `buildSummaryNoteParts()`;
     - *Refresh video metadata*, in `refreshNoteVideoMetadata()`;

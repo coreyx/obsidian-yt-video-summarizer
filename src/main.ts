@@ -60,6 +60,7 @@ import {
 	frontmatterDescriptionToUse,
 	frontmatterVideoDescription,
 	insertLinkAtCursor,
+	shouldOverwriteNoteType,
 	insertTextAt,
 	normalizeFolderSetting,
 	replaceInNote,
@@ -578,7 +579,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			// The note already exists (the blank note, or the placeholder made at the start), so created is its file's creation time
 			fmData.created = noteCreatedDateTime(targetFile.stat.ctime);
 			await this.app.vault.process(targetFile, (current) =>
-				composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent)
+				composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, this.noteTypeOptions(targetFile.path))
 			);
 			succeeded = true;
 
@@ -803,7 +804,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 				await this.app.vault.process(existing, (current) => {
 					const existingFrontmatter = current.replace(/\r\n/g, '\n').match(/^---\n[\s\S]*?\n---/)?.[0];
 					return existingFrontmatter
-						? updateNoteContentWithFrontmatter(`${existingFrontmatter}\n\n${body}`, fmData)
+						? updateNoteContentWithFrontmatter(`${existingFrontmatter}\n\n${body}`, fmData, this.noteTypeOptions(existing.path))
 						: `${buildFrontmatter(fmData)}\n\n${body}`;
 				});
 				summaryFile = existing;
@@ -925,6 +926,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			? playlist.title.trim()
 			: undefined;
 		const fmData: FrontmatterData = {
+			type: this.settings.getNoteType().trim() || undefined,
 			title: transcript.title,
 			video_url: url,
 			...videoSourceFrontmatter(url),
@@ -945,6 +947,17 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		};
 
 		return { bodyContent, fmData };
+	}
+
+	/**
+	 * Merge options that replace a note's existing `type` only when the *Replace existing note type* setting
+	 * allows it for this note (see `shouldOverwriteNoteType()`).
+	 * @param filePath - The note being written, or `undefined` when there is none.
+	 */
+	private noteTypeOptions(filePath: string | undefined): { overwriteType: boolean } {
+		return {
+			overwriteType: shouldOverwriteNoteType(this.settings.getNoteTypeOverwrite(), filePath, this.getVideoSummaryFolderPath()),
+		};
 	}
 
 	/**
@@ -1680,6 +1693,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			? playlist.title.trim()
 			: undefined;
 		const fmData: FrontmatterData = {
+			type: this.settings.getNoteType().trim() || undefined,
 			title: metadata.title,
 			// Keep the note's own URL (it may carry playlist parameters)
 			video_url: url,
@@ -1698,7 +1712,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			playlist_count: playlist?.count,
 		};
 		await this.app.vault.process(file, (current) =>
-			updateNoteContentWithFrontmatter(current, fmData, { excludeTags: true })
+			updateNoteContentWithFrontmatter(current, fmData, { excludeTags: true, ...this.noteTypeOptions(file.path) })
 		);
 		return { status: 'success', message: 'Refreshed video summary note frontmatter', url };
 	}
@@ -1892,6 +1906,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 
 			const playlist = this.settings.getDiscoverPlaylist() ? transcript.playlist : undefined;
 			const fmData: FrontmatterData = {
+				type: this.settings.getNoteType().trim() || undefined,
 				title: transcript.title,
 				video_url: url,
 				...videoSourceFrontmatter(url),
@@ -1918,7 +1933,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 				editor.setValue(`${frontmatterString}\n\n${bodyContent}`);
 			} else {
 				editor.replaceSelection(bodyContent);
-				applyFrontmatter(editor, fmData);
+				applyFrontmatter(editor, fmData, this.noteTypeOptions(view?.file?.path));
 			}
 
 			progress.done('Transcript retrieved successfully!');
