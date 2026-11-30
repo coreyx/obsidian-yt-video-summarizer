@@ -136,7 +136,7 @@ None at this time.
 ### Tests and docs
 
 #### [MODIFY] `tests/frontmatter.test.mjs`, `tests/providers.test.mjs`, `tests/settings.test.mjs`, `scratch/test_real_source.mjs`
-- [ ] **TASK-9:** Add tests, using made-up values only:
+- [x] **TASK-9:** Add tests, using made-up values only:
   - **Test 55, frontmatter** (`tests/frontmatter.test.mjs`):
     - **Option off:** `buildFrontmatter()` and `mergeFrontmatter()` output, compared byte for byte with expected strings, is the same with OKF fields unset as before.
     - **Option on:** all three fields in order, with and without `type`.

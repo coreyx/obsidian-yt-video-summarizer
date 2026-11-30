@@ -269,3 +269,14 @@ assert.strictEqual(updatedTypeSettings.lastSaved().noteType, '');
 assert.strictEqual(updatedTypeSettings.lastSaved().noteTypeOverwrite, 'always');
 
 console.log('✓ note type settings passed');
+
+// Test 58: The Add OKF fields setting is off by default, loads a saved value, and saves changes
+console.log('Testing the Add OKF fields setting...');
+assert.strictEqual((await loadSettingsManager(null)).manager.getAddOkfFields(), false);
+assert.strictEqual((await loadSettingsManager({ settings: { addOkfFields: true } })).manager.getAddOkfFields(), true);
+const okfSettings = await loadSettingsManager({ settings: { addOkfFields: true } });
+okfSettings.manager.updateAddOkfFields(false);
+assert.strictEqual(okfSettings.manager.getAddOkfFields(), false);
+assert.strictEqual(okfSettings.lastSaved().addOkfFields, false);
+
+console.log('✓ Add OKF fields setting passed');

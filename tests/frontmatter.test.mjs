@@ -892,4 +892,174 @@ for (const call of [
 
 console.log('✓ type property passed');
 
+// Test 55: OKF fields (description, resource, generated): written only when set, never replacing a note's own
+console.log('Testing OKF fields...');
+const okfUrl = 'https://www.youtube.com/watch?v=MdxaU0l3FzI';
+const okfBase = {
+	type: 'Video Summary',
+	title: 'Sample Video',
+	video_url: okfUrl,
+	host: 'youtube.com',
+	platform: 'youtube',
+	channel_name: 'Sample Channel',
+	channel_username: '',
+	channel_url: 'https://www.youtube.com/@sample',
+	thumbnail: 'https://img.example/thumb.jpg',
+	thumbnail_text: '',
+	created: '2026-01-15T09:30:00',
+};
+const okfFields = {
+	description: 'Shows how to grow a short melody into a full song: arranging, mixing #music',
+	resource: okfUrl,
+	generated: { at: '2026-01-15T09:30:00-08:00' },
+};
+const okfKeys = (yaml) => yaml.split('\n').filter((line) => /^[a-z_]+:/.test(line)).map((line) => line.split(':')[0]);
+
+// 55.1: With the option off (no OKF data), new frontmatter is byte for byte what it was
+const okfOffExpected = [
+	'---',
+	'type: Video Summary',
+	'title: "Sample Video"',
+	`video_url: "${okfUrl}"`,
+	'host: "youtube.com"',
+	'platform: "youtube"',
+	'channel_name: "Sample Channel"',
+	'channel_username: ""',
+	'channel_url: "https://www.youtube.com/@sample"',
+	'thumbnail: "https://img.example/thumb.jpg"',
+	'thumbnail_text: ""',
+	'created: 2026-01-15T09:30:00',
+	'watch_later: false',
+	'favorite: false',
+	'---',
+].join('\n');
+assert.strictEqual(buildFrontmatter(okfBase), okfOffExpected);
+assert.strictEqual(buildFrontmatter({ ...okfBase, description: ' ', resource: '', generated: { at: '' } }), okfOffExpected);
+
+// 55.2: With the option on, the fields go after type, video_url and created
+const okfOn = buildFrontmatter({ ...okfBase, ...okfFields });
+assert.deepStrictEqual(okfKeys(okfOn).slice(0, 6), ['type', 'description', 'title', 'video_url', 'resource', 'host']);
+assert(okfOn.includes('created: 2026-01-15T09:30:00\ngenerated:\n  by: tool:video-summarizer\n  at: "2026-01-15T09:30:00-08:00"\nwatch_later: false'));
+assert.strictEqual(realFrontmatter.OKF_GENERATED_BY, 'tool:video-summarizer');
+assert(buildFrontmatter({ ...okfBase, type: undefined, description: 'Explains HTTP caching' }).startsWith('---\ndescription: Explains HTTP caching\ntitle:'));
+
+// 55.3: A description with ":" or "#" is JSON-quoted and reads back the same; a plain one isn't quoted
+const quotedLine = okfOn.split('\n').find((line) => line.startsWith('description:'));
+assert.strictEqual(JSON.parse(quotedLine.slice('description: '.length)), okfFields.description);
+assert(buildFrontmatter({ ...okfBase, description: 'Explains HTTP caching' }).includes('\ndescription: Explains HTTP caching\n'));
+assert(buildFrontmatter({ ...okfBase, description: 'Line one\nline two' }).includes('\ndescription: Line one line two\n'));
+
+// 55.4: An empty or failed description writes no description; the other fields are still written
+const noDescription = buildFrontmatter({ ...okfBase, ...okfFields, description: undefined });
+assert(!/^description:/m.test(noDescription) && noDescription.includes(`resource: "${okfUrl}"`) && noDescription.includes('generated:'));
+assert(!/^description:/m.test(buildFrontmatter({ ...okfBase, ...okfFields, description: '' })));
+
+// 55.5: Merging adds missing fields in place, reading generated.at from the note's own created
+const okfNote = [
+	'type: Video Summary',
+	'title: "Sample Video"',
+	`video_url: "${okfUrl}"`,
+	'host: "youtube.com"',
+	'platform: "youtube"',
+	'channel_name: "Sample Channel"',
+	'created: 2026-01-10T08:15:00',
+	'watch_later: false',
+	'custom: kept',
+].join('\n');
+assert.strictEqual(mergeFrontmatter(okfNote, okfBase), mergeFrontmatter(okfNote, { ...okfBase, description: undefined }));
+const withTimeZone = (zone, run) => {
+	const previous = process.env.TZ;
+	process.env.TZ = zone;
+	try {
+		return run();
+	} finally {
+		if (previous === undefined) delete process.env.TZ;
+		else process.env.TZ = previous;
+	}
+};
+const okfMerged = withTimeZone('America/Los_Angeles', () => mergeFrontmatter(okfNote, { ...okfBase, ...okfFields }));
+const okfMergedLines = okfMerged.split('\n');
+assert.deepStrictEqual(okfMergedLines.slice(0, 2), ['type: Video Summary', `description: ${JSON.stringify(okfFields.description)}`]);
+assert.strictEqual(okfMergedLines[okfMergedLines.indexOf(`video_url: "${okfUrl}"`) + 1], `resource: "${okfUrl}"`);
+const okfCreatedIndex = okfMergedLines.indexOf('created: 2026-01-10T08:15:00');
+assert.deepStrictEqual(okfMergedLines.slice(okfCreatedIndex + 1, okfCreatedIndex + 4), ['generated:', '  by: tool:video-summarizer', '  at: "2026-01-10T08:15:00-08:00"']);
+
+// 55.6: A note's own description, resource and generated (even a block) are never replaced
+assert.strictEqual(mergeFrontmatter(okfMerged, { ...okfBase, description: 'Other', resource: 'https://other.example', generated: { at: '2030-01-01T00:00:00+00:00' } }), okfMerged);
+const ownOkf = `${okfNote}\ndescription: My own summary\nresource: "https://other.example/v"\ngenerated:\n  by: someone-else\n  at: "2025-05-05T05:05:05+02:00"`;
+const ownMerged = mergeFrontmatter(ownOkf, { ...okfBase, ...okfFields });
+assert(ownMerged.includes('description: My own summary') && !ownMerged.includes(okfFields.description));
+assert(ownMerged.includes('resource: "https://other.example/v"') && !ownMerged.includes(`resource: "${okfUrl}"`));
+assert(ownMerged.includes('generated:\n  by: someone-else\n  at: "2025-05-05T05:05:05+02:00"') && !ownMerged.includes('tool:video-summarizer'));
+
+// 55.7: Without a created date and time of its own, generated.at is the given one, after a bare-date created or appended
+const bareDate = mergeFrontmatter(okfNote.replace('2026-01-10T08:15:00', '2026-01-10'), { ...okfBase, ...okfFields });
+assert(bareDate.includes('created: 2026-01-10\ngenerated:\n  by: tool:video-summarizer\n  at: "2026-01-15T09:30:00-08:00"'));
+const noCreatedNote = okfNote.replace('created: 2026-01-10T08:15:00\n', '');
+assert(mergeFrontmatter(noCreatedNote, { ...okfBase, created: undefined, ...okfFields }).includes('  at: "2026-01-15T09:30:00-08:00"'));
+assert(!mergeFrontmatter(noCreatedNote, { ...okfBase, created: undefined }).includes('generated:'));
+
+// 55.8: description goes first without type, and after a type block value
+assert(mergeFrontmatter(okfNote.replace('type: Video Summary\n', ''), { ...okfBase, type: undefined, ...okfFields }).startsWith('description: '));
+assert(mergeFrontmatter(okfNote.replace('type: Video Summary', 'type:\n  - Talk\n  - Course'), { ...okfBase, type: undefined, ...okfFields })
+	.startsWith('type:\n  - Talk\n  - Course\ndescription: '));
+
+// 55.9: A refresh (only resource) adds only resource, also right after a video_url it appends
+const refreshMerged = mergeFrontmatter(okfNote, { ...okfBase, created: undefined, resource: okfUrl }, { excludeTags: true });
+assert(refreshMerged.includes(`resource: "${okfUrl}"`) && !/^description:/m.test(refreshMerged) && !refreshMerged.includes('generated:'));
+assert(mergeFrontmatter('custom: x', { ...okfBase, resource: okfUrl }).includes(`video_url: "${okfUrl}"\nresource: "${okfUrl}"`));
+
+// 55.10: A description from before 1.23.0 makes room for the OKF one only when it's renamed to video_description
+const okfLegacyNote = `${okfNote}\ndescription: |-\n  The video's own description`;
+const renamed = mergeFrontmatter(okfLegacyNote, { ...okfBase, ...okfFields, video_description: 'The video description' });
+assert(renamed.includes(`description: ${JSON.stringify(okfFields.description)}`) && renamed.includes('video_description: |-'));
+assert(!renamed.includes("The video's own description"));
+const keptLegacy = mergeFrontmatter(okfLegacyNote, { ...okfBase, ...okfFields });
+assert(keptLegacy.includes("description: |-\n  The video's own description") && !keptLegacy.includes(okfFields.description));
+
+// 55.11: Regenerating asks for a description only when the note has none, or only one from before 1.23.0
+assert.strictEqual(realFrontmatter.needsOkfDescription('---\ntitle: "A"\n---\nBody'), true);
+assert.strictEqual(realFrontmatter.needsOkfDescription('---\ndescription: My own summary\n---\n'), false);
+assert.strictEqual(realFrontmatter.needsOkfDescription('---\ndescription: |-\n  old\n---\n'), true);
+assert.strictEqual(realFrontmatter.needsOkfDescription('---\ndescription: |-\n  old\nvideo_description: x\n---\n'), false);
+assert.strictEqual(realFrontmatter.needsOkfDescription('No frontmatter'), true);
+
+// 55.12: main.ts asks for a description only with the setting on, and Refresh adds only resource
+const mainSourceForOkf = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+assert(mainSourceForOkf.includes('if (addOkfFields && describe && this.provider?.describeVideo) {'));
+assert.strictEqual(mainSourceForOkf.split('this.provider.describeVideo(').length - 1, 1);
+assert(mainSourceForOkf.includes("generated: this.settings.getAddOkfFields() ? { at: formatLocalDateTimeWithOffset(moment) } : undefined,"));
+assert(mainSourceForOkf.includes('? needsOkfDescription(await this.app.vault.cachedRead(existing))'));
+const refreshBuilder = mainSourceForOkf.slice(mainSourceForOkf.indexOf('// Keep the note\'s own URL'), mainSourceForOkf.indexOf('excludeTags: true, ...this.noteTypeOptions(file.path)'));
+assert(refreshBuilder.includes('resource: this.settings.getAddOkfFields() ? url : undefined,'));
+// Property lines only: `video_description:` and the comment naming description and generated are fine
+assert(!/^\s*(?:description|generated):/m.test(refreshBuilder) && !refreshBuilder.includes('createdFrontmatter'));
+
+console.log('✓ OKF fields passed');
+
+// Test 56: The UTC offset for generated.at, in summer and winter time
+console.log('Testing local date and time with offset...');
+const dateTimeForOkf = await loadSource('src/utils/dateTime.ts');
+withTimeZone('America/Los_Angeles', () => {
+	assert.strictEqual(dateTimeForOkf.formatLocalDateTimeWithOffset(new Date(2026, 0, 15, 9, 30, 0)), '2026-01-15T09:30:00-08:00');
+	assert.strictEqual(dateTimeForOkf.formatLocalDateTimeWithOffset(new Date(2026, 6, 15, 9, 30, 0)), '2026-07-15T09:30:00-07:00');
+	assert.strictEqual(dateTimeForOkf.formatLocalDateTimeWithOffset(dateTimeForOkf.parseLocalDateTime('2026-07-15T09:30')), '2026-07-15T09:30:00-07:00');
+});
+withTimeZone('Asia/Kolkata', () => {
+	assert.strictEqual(dateTimeForOkf.formatLocalDateTimeWithOffset(new Date(2026, 0, 15, 9, 30, 5)), '2026-01-15T09:30:05+05:30');
+});
+withTimeZone('UTC', () => {
+	assert.strictEqual(dateTimeForOkf.formatLocalDateTimeWithOffset(new Date(Date.UTC(2026, 0, 15, 9, 30))), '2026-01-15T09:30:00+00:00');
+});
+assert.strictEqual(dateTimeForOkf.parseLocalDateTime('2026-01-15'), undefined);
+assert.strictEqual(dateTimeForOkf.parseLocalDateTime('2026-13-15T09:30:00'), undefined);
+assert.strictEqual(dateTimeForOkf.parseLocalDateTime('not a date'), undefined);
+assert.strictEqual(dateTimeForOkf.formatLocalDateTime(dateTimeForOkf.parseLocalDateTime(' 2026-02-03T04:05:06 ')), '2026-02-03T04:05:06');
+const okfNow = new Date(2026, 0, 1, 12, 0, 0);
+assert.strictEqual(dateTimeForOkf.noteCreatedMoment(0, okfNow), okfNow);
+assert.strictEqual(dateTimeForOkf.noteCreatedMoment(undefined, okfNow), okfNow);
+assert.strictEqual(dateTimeForOkf.noteCreatedMoment(1000, okfNow).getTime(), 1000);
+
+console.log('✓ local date and time with offset passed');
+
 console.log('\nAll tests passed successfully!');

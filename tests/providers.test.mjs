@@ -226,3 +226,77 @@ assert.deepStrictEqual(parseBatchVideoTopics('1: ai video; AI VIDEO', [1], ['AI 
 assert.deepStrictEqual(parseVideoTopics('1. machine learning\n- "AI"\n#AI\n[[Data Science]]'), ['Machine Learning', 'AI', 'Data Science']);
 
 console.log('✓ batched topic prompt and parsing passed');
+
+// Test 57: The OKF description request: its prompt, the reply check, and a provider's request
+console.log('Testing the video description request...');
+const { buildVideoDescriptionPrompt, parseVideoDescription, MAX_DESCRIPTION_WORDS } = await loadSource('src/utils/videoDescription.ts');
+
+// 57.1: The prompt holds the title, the word limit and the transcript sample
+const descriptionPrompt = buildVideoDescriptionPrompt('first words of the talk', 'Sample Video');
+assert(descriptionPrompt.includes('Video title: Sample Video'));
+assert(descriptionPrompt.includes(`at most ${MAX_DESCRIPTION_WORDS} words`) && MAX_DESCRIPTION_WORDS === 25);
+assert(descriptionPrompt.endsWith('Transcript:\nfirst words of the talk'));
+assert(!buildVideoDescriptionPrompt('words').includes('Video title'));
+
+// 57.2: A clean reply is kept; markers, labels, quotes and filler openings are removed
+const twentyFive = Array.from({ length: 25 }, () => 'word').join(' ');
+for (const [reply, expected] of [
+	['Explains how sourdough starters work.', 'Explains how sourdough starters work.'],
+	['"Shows how to grow a melody: arranging, mixing #music"', 'Shows how to grow a melody: arranging, mixing #music'],
+	['Description: Compares three budget tents.\nA second line', 'Compares three budget tents.'],
+	['**Description:** Compares three tents', 'Compares three tents'],
+	['"Description: Compares tents"', 'Compares tents'],
+	['- Reviews a camera', 'Reviews a camera'],
+	['\n\n  This video explains caching in HTTP', 'Explains caching in HTTP'],
+	['In this tutorial, demonstrates a lathe setup', 'Demonstrates a lathe setup'],
+	['“Covers knot tying”', 'Covers knot tying'],
+	[twentyFive, `W${twentyFive.slice(1)}`],
+]) {
+	assert.strictEqual(parseVideoDescription(reply), expected, JSON.stringify(reply));
+}
+
+// 57.3: Empty, too long, about the author or a placeholder: left out
+for (const reply of [
+	'',
+	'  \n ',
+	`${twentyFive} more`,
+	'This video is about bread',
+	'The creator explains tents',
+	'Shows how the host builds a shed',
+	'N/A',
+	'No description available.',
+	"I can't describe this video without more context",
+	'Summarizes the transcript of a cooking show',
+]) {
+	assert.strictEqual(parseVideoDescription(reply), undefined, JSON.stringify(reply));
+}
+
+// 57.4: A provider sends the prompt, checks the reply, and returns '' for a rejected reply or a failed request
+const { setRequestUrlHandler } = await import('./helpers/obsidian-stub.mjs');
+const { OpenAIProvider } = await loadSource('src/services/providers/openai.ts');
+const describer = new OpenAIProvider('test-key', 'test-model', 1000, 0.5, 'http://localhost:1234/v1');
+let describeRequest;
+const chatReply = (content, status = 200) => (params) => {
+	describeRequest = JSON.parse(params.body);
+	const body = status === 200
+		? JSON.stringify({ id: 'r', object: 'chat.completion', created: 0, model: 'test-model', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }] })
+		: JSON.stringify({ error: { message: 'failed' } });
+	return { status, headers: { 'content-type': 'application/json' }, arrayBuffer: new TextEncoder().encode(body).buffer };
+};
+const quietWarn = console.warn;
+console.warn = () => {};
+try {
+	setRequestUrlHandler(chatReply('"This video explains caching in HTTP"'));
+	assert.strictEqual(await describer.describeVideo('a transcript', 'Sample Video'), 'Explains caching in HTTP');
+	assert(describeRequest.messages[0].content.includes('Video title: Sample Video'));
+	assert.strictEqual(describeRequest.max_completion_tokens, 100);
+	setRequestUrlHandler(chatReply('N/A'));
+	assert.strictEqual(await describer.describeVideo('a transcript'), '');
+	setRequestUrlHandler(chatReply('', 400));
+	assert.strictEqual(await describer.describeVideo('a transcript'), '');
+} finally {
+	setRequestUrlHandler(null);
+	console.warn = quietWarn;
+}
+
+console.log('✓ video description request passed');
