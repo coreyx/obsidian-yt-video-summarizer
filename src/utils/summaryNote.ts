@@ -7,8 +7,9 @@ import {
 	formatTranscript,
 	FrontmatterData,
 	FrontmatterOptions,
+	hasEmptyNoteBody,
 	hasLegacyDescription,
-	isBlankNoteForSummary,
+	readFrontmatterType,
 	updateNoteContentWithFrontmatter,
 } from './frontmatter';
 import { isYouTubeVideoUrl } from './videoPlatform';
@@ -136,12 +137,45 @@ export function shouldOverwriteNoteType(mode: NoteTypeOverwrite, filePath: strin
 }
 
 /**
- * Decides where a new summary goes: into the note it was started from when that note is blank (see
- * `isBlankNoteForSummary`), otherwise into a new note in the video summaries folder, linked from the cursor.
- * @param sourceBasename - The basename of the note the command ran in, or `null` when there is none.
+ * Where a new summary goes (see `chooseSummaryTarget()`):
+ * - `new-note`: a new note in the video summaries folder, linked from the cursor;
+ * - `blocked`: nowhere, because the empty note it was started from already has a `type` of its own;
+ * - `current-note`: the empty note it was started from. `confirm` asks the user first, and `replaceType` replaces
+ *   the note's `type` with the *Note type* value.
  */
-export function chooseSummaryTarget(editorText: string, sourceBasename: string | null): 'current-note' | 'new-note' {
-	return sourceBasename !== null && isBlankNoteForSummary(editorText, sourceBasename) ? 'current-note' : 'new-note';
+export type SummaryTarget =
+	| { target: 'new-note' }
+	| { target: 'blocked'; type: string }
+	| { target: 'current-note'; confirm: boolean; replaceType: boolean };
+
+/**
+ * Decides where a new summary goes. A note with nothing after its frontmatter receives it, whatever properties a
+ * template gave it, unless its `type` is something other than a placeholder or the summary's own type: such a note
+ * was made for something else, so the run is stopped instead of overwriting the user's choice. A note with a body,
+ * or no note at all, gets a new note.
+ * @param content - The text of the note the command ran in.
+ * @param sourceBasename - That note's basename, or `null` when there is none.
+ * @param types - The *Note type* value, and the *Placeholder note type* that new notes get from a template before
+ * they're given a real one. Either may be blank.
+ */
+export function chooseSummaryTarget(
+	content: string,
+	sourceBasename: string | null,
+	types: { noteType: string; placeholderType: string }
+): SummaryTarget {
+	if (sourceBasename === null || !hasEmptyNoteBody(content)) {
+		return { target: 'new-note' };
+	}
+
+	const type = readFrontmatterType(content);
+	const placeholderType = types.placeholderType.trim();
+	const untyped = type === undefined || type === '' || (placeholderType !== '' && type === placeholderType);
+	if (!untyped && type !== types.noteType.trim()) {
+		return { target: 'blocked', type };
+	}
+
+	// A new note's default name needs no confirmation; any other name may be a note the user meant to keep for something else
+	return { target: 'current-note', confirm: !/^untitled/i.test(sourceBasename.trim()), replaceType: untyped };
 }
 
 /**

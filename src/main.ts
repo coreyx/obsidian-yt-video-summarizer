@@ -520,7 +520,8 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			// new note in the video summaries folder.
 			const sourceFile = view?.file ?? null;
 			let targetFile: TFile;
-			if (sourceFile && chooseSummaryTarget(editor.getValue(), sourceFile.basename) === 'current-note') {
+			const summaryTypes = { noteType: this.settings.getNoteType(), placeholderType: '' };
+			if (chooseSummaryTarget(editor.getValue(), sourceFile?.basename ?? null, summaryTypes).target === 'current-note' && sourceFile) {
 				targetFile = sourceFile;
 			} else {
 				pendingNote = await this.createPendingSummaryNote(url, editor, sourceFile);

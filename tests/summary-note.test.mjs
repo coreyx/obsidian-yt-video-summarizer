@@ -216,15 +216,16 @@ assert.strictEqual(normalizeFolderSetting('   ', 'Video Summaries'), 'Video Summ
 assert.strictEqual(normalizeFolderSetting('/Notes\\Videos/', 'Video Summaries'), 'Notes/Videos');
 assert.match(defaultsSource, /DEFAULT_VIDEO_SUMMARY_FOLDER = 'Video Summaries';/);
 
-// 31.2: Target resolution — a blank note receives the summary; any other note (or none) gets a new note
-assert.strictEqual(chooseSummaryTarget('', 'My Note'), 'current-note');
-assert.strictEqual(chooseSummaryTarget('  \n\n ', 'My Note'), 'current-note');
-assert.strictEqual(chooseSummaryTarget('Some notes', 'Untitled'), 'new-note');
-// Tags-only frontmatter counts as blank only in a new "Untitled" note (e.g. tags from a template)
-assert.strictEqual(chooseSummaryTarget('---\ntags: [a]\n---\n', 'Untitled 2'), 'current-note');
-assert.strictEqual(chooseSummaryTarget('---\ntags: [a]\n---\n', 'My Note'), 'new-note');
-assert.strictEqual(chooseSummaryTarget('---\ntags: [a]\n---\n\nBody', 'Untitled'), 'new-note');
-assert.strictEqual(chooseSummaryTarget('', null), 'new-note');
+// 31.2: Target resolution — a note with an empty body receives the summary; any other note (or none) gets a new
+// note. Detailed cases for templates' properties and `type` are in Test 66.
+const defaultTypes = { noteType: 'Video Summary', placeholderType: 'New' };
+assert.deepStrictEqual(chooseSummaryTarget('', 'Untitled', defaultTypes), { target: 'current-note', confirm: false, replaceType: true });
+assert.deepStrictEqual(chooseSummaryTarget('  \n\n ', 'My Note', defaultTypes), { target: 'current-note', confirm: true, replaceType: true });
+assert.deepStrictEqual(chooseSummaryTarget('Some notes', 'Untitled', defaultTypes), { target: 'new-note' });
+assert.deepStrictEqual(chooseSummaryTarget('---\ntags: [a]\n---\n', 'Untitled 2', defaultTypes).target, 'current-note');
+assert.deepStrictEqual(chooseSummaryTarget('---\ntags: [a]\n---\n', 'My Note', defaultTypes).target, 'current-note');
+assert.deepStrictEqual(chooseSummaryTarget('---\ntags: [a]\n---\n\nBody', 'Untitled', defaultTypes), { target: 'new-note' });
+assert.deepStrictEqual(chooseSummaryTarget('', null, defaultTypes), { target: 'new-note' });
 
 // 31.3: Collision-free paths in the fallback folder (renaming a note onto its own path is a no-op)
 const existing = new Set(['Video Summaries/My Video.md', 'Video Summaries/My Video (1).md']);
@@ -421,3 +422,41 @@ assert.strictEqual(oneLineDescription({ title: 'T' }, '---\ntitle: T\n---\n'), u
 assert.strictEqual(oneLineDescription(undefined, ''), undefined);
 
 console.log('✓ oneLineDescription passed');
+
+// Test 66: Summarizing into an empty note a template made: any properties, a placeholder or missing type
+console.log('Testing summary targets for empty notes with template properties...');
+const types66 = { noteType: 'Video Summary', placeholderType: 'New' };
+const target66 = (content, name = 'Untitled', types = types66) => chooseSummaryTarget(content, name, types);
+
+// 66.1: Frontmatter only, with the placeholder type, with and without status: draft → the note, type replaced
+assert.deepStrictEqual(target66('---\ntype: New\n---\n'), { target: 'current-note', confirm: false, replaceType: true });
+assert.deepStrictEqual(target66('---\ntype: New\nstatus: draft\n---\n'), { target: 'current-note', confirm: false, replaceType: true });
+assert.deepStrictEqual(target66('---\ntype: "New"\n---\n'), { target: 'current-note', confirm: false, replaceType: true });
+
+// 66.2: Missing or empty type → the note, type added; the summary's own type → the note, kept
+assert.deepStrictEqual(target66('---\ntags: [inbox]\n---\n'), { target: 'current-note', confirm: false, replaceType: true });
+assert.deepStrictEqual(target66('---\ntype:\n---\n'), { target: 'current-note', confirm: false, replaceType: true });
+assert.deepStrictEqual(target66('---\ntype: Video Summary\n---\n'), { target: 'current-note', confirm: false, replaceType: false });
+
+// 66.3: A real type of the user's own → blocked, with the value for the notice
+assert.deepStrictEqual(target66('---\ntype: Reference\n---\n'), { target: 'blocked', type: 'Reference' });
+assert.deepStrictEqual(target66('---\ntype: new\n---\n'), { target: 'blocked', type: 'new' }); // case-sensitive
+assert.deepStrictEqual(target66('---\ntype:\n  - New\n---\n'), { target: 'blocked', type: '- New' });
+
+// 66.4: Extra user keys don't matter; only the body does
+assert.deepStrictEqual(target66('---\ntype: New\naliases: [Later]\nsource: book\ncreated: 2026-11-30\n---\n'), { target: 'current-note', confirm: false, replaceType: true });
+assert.deepStrictEqual(target66('---\ntype: New\n---\n\nSome text'), { target: 'new-note' });
+assert.deepStrictEqual(target66('---\ntype: Reference\n---\nSome text'), { target: 'new-note' }); // a note with a body is never blocked
+
+// 66.5: Only a name starting with "Untitled" (any case) skips the confirmation
+assert.strictEqual(target66('---\ntype: New\n---\n', 'untitled 2').confirm, false);
+assert.strictEqual(target66('---\ntype: New\n---\n', 'Reading list').confirm, true);
+assert.strictEqual(target66('', 'My Untitled idea').confirm, true);
+
+// 66.6: A blank placeholder setting makes the placeholder an ordinary type; a blank note type keeps only untyped notes
+assert.deepStrictEqual(target66('---\ntype: New\n---\n', 'Untitled', { noteType: 'Video Summary', placeholderType: '' }), { target: 'blocked', type: 'New' });
+assert.deepStrictEqual(target66('---\ntags: [a]\n---\n', 'Untitled', { noteType: 'Video Summary', placeholderType: '' }).target, 'current-note');
+assert.deepStrictEqual(target66('---\ntype: Video Summary\n---\n', 'Untitled', { noteType: '', placeholderType: 'New' }), { target: 'blocked', type: 'Video Summary' });
+assert.deepStrictEqual(target66('---\ntype: New\n---\n', 'Untitled', { noteType: ' ', placeholderType: ' New ' }).target, 'current-note');
+
+console.log('✓ Summary targets for empty notes with template properties passed');

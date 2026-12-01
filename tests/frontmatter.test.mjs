@@ -1,4 +1,4 @@
-// Building and merging frontmatter, frontmatter tags, sanitizing, video stats, YAML block merging, blank-note detection, and the topic property.
+// Building and merging frontmatter, frontmatter tags, sanitizing, video stats, YAML block merging, empty-note detection, and the topic property.
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { loadSource } from './helpers/loadSource.mjs';
@@ -10,9 +10,10 @@ const {
 	extractTagsFromText,
 	extractYouTubeUrlFromNote,
 	getVideoNoteKind,
-	isBlankNoteForSummary,
+	hasEmptyNoteBody,
 	mergeFrontmatter,
 	mergeYamlBlocks,
+	readFrontmatterType,
 	refreshMediaExtendedNoteContent,
 	sanitizeFileName,
 	sanitizeTag,
@@ -345,31 +346,47 @@ assert(refreshedMediaKey.endsWith('---\nBody\n'));
 
 console.log('✓ Refresh video metadata classification and frontmatter merging passed');
 
-// Test 36: Blank-note detection for the summarizer ("Untitled" notes with tags-only frontmatter)
-console.log('Testing blank-note detection for Untitled notes with tags-only frontmatter...');
+// Test 36: Empty-note detection for the summarizer (any frontmatter, nothing after it), and reading `type`
+console.log('Testing empty-note detection and frontmatter type reading...');
 
 const tagsOnlyList = '---\ntags:\n  - inbox\n  - video\n---\n';
 const tagsOnlyInline = '---\ntags: [inbox, video]\n---';
 
-// 36.1: Empty notes are blank regardless of name
-assert.strictEqual(isBlankNoteForSummary('', 'My Note'), true);
-assert.strictEqual(isBlankNoteForSummary('  \n\n', 'Anything'), true);
+// 36.1: Empty text, and frontmatter with any keys and nothing after it, count as empty
+assert.strictEqual(hasEmptyNoteBody(''), true);
+assert.strictEqual(hasEmptyNoteBody('  \n\n'), true);
+assert.strictEqual(hasEmptyNoteBody(tagsOnlyList), true);
+assert.strictEqual(hasEmptyNoteBody(tagsOnlyInline), true);
+assert.strictEqual(hasEmptyNoteBody('---\r\ntags:\r\n  - inbox\r\n---\r\n\r\n'), true);
+assert.strictEqual(hasEmptyNoteBody(`${tagsOnlyList}\n   \n`), true);
+assert.strictEqual(hasEmptyNoteBody('---\n---\n'), true);
+assert.strictEqual(hasEmptyNoteBody('---\ntype: New\nstatus: draft\n---\n'), true);
+assert.strictEqual(hasEmptyNoteBody('---\ntags:\n  - a\ncreated: 2026-10-02\n---\n'), true);
+assert.strictEqual(hasEmptyNoteBody('---\naliases: [x]\n---\n'), true);
 
-// 36.2: Untitled + tags-only frontmatter + no body → blank (list, inline, CRLF, trailing whitespace, numbered Untitled)
-assert.strictEqual(isBlankNoteForSummary(tagsOnlyList, 'Untitled'), true);
-assert.strictEqual(isBlankNoteForSummary(tagsOnlyInline, 'Untitled 3'), true);
-assert.strictEqual(isBlankNoteForSummary('---\r\ntags:\r\n  - inbox\r\n---\r\n\r\n', 'Untitled'), true);
-assert.strictEqual(isBlankNoteForSummary(`${tagsOnlyList}\n   \n`, 'untitled 2'), true);
-assert.strictEqual(isBlankNoteForSummary('---\n---\n', 'Untitled'), true);
+// 36.2: Any text in the body means it isn't empty, with or without frontmatter
+assert.strictEqual(hasEmptyNoteBody(`${tagsOnlyList}\nSome text`), false);
+assert.strictEqual(hasEmptyNoteBody('---\ntype: New\n---\n\n# Heading\n'), false);
+assert.strictEqual(hasEmptyNoteBody('Just text'), false);
+// A frontmatter block that never closes isn't frontmatter, so its lines are body text
+assert.strictEqual(hasEmptyNoteBody('---\ntype: New\n'), false);
 
-// 36.3: Any condition failing → not blank
-assert.strictEqual(isBlankNoteForSummary(tagsOnlyList, 'Meeting notes'), false); // name
-assert.strictEqual(isBlankNoteForSummary(`${tagsOnlyList}\nSome text`, 'Untitled'), false); // body
-assert.strictEqual(isBlankNoteForSummary('---\ntags:\n  - a\ncreated: 2026-10-02\n---\n', 'Untitled'), false); // other key
-assert.strictEqual(isBlankNoteForSummary('---\naliases: [x]\n---\n', 'Untitled'), false); // non-tags key only
-assert.strictEqual(isBlankNoteForSummary('Just text', 'Untitled'), false); // body, no frontmatter
+// 36.3: readFrontmatterType reads plain and quoted values, an empty value, and a missing key
+assert.strictEqual(readFrontmatterType('---\ntype: New\n---\n'), 'New');
+assert.strictEqual(readFrontmatterType('---\ntags: [a]\ntype: "New"\n---\n'), 'New');
+assert.strictEqual(readFrontmatterType("---\ntype: 'It''s new'\n---\n"), "It's new");
+assert.strictEqual(readFrontmatterType('---\r\ntype: Reference  \r\n---\r\n'), 'Reference');
+assert.strictEqual(readFrontmatterType('---\ntype:\nstatus: draft\n---\n'), '');
+assert.strictEqual(readFrontmatterType('---\ntags: [a]\n---\n'), undefined);
+assert.strictEqual(readFrontmatterType('No frontmatter'), undefined);
+assert.strictEqual(readFrontmatterType('---\nsubtype: New\n---\n'), undefined);
 
-// 36.4: Writing the summary into a tags-only note keeps the user's tags and adds the summary frontmatter + body
+// 36.4: A list or block value is returned as written, so it never matches a plain type name
+assert.strictEqual(readFrontmatterType('---\ntype:\n  - New\n---\n'), '- New');
+assert.strictEqual(readFrontmatterType('---\ntype:\n- New\n- Video\n---\n'), '- New - Video');
+assert.strictEqual(readFrontmatterType('---\ntype: |-\n  New\n---\n'), '|- New');
+
+// 36.5: Writing the summary into a tags-only note keeps the user's tags and adds the summary frontmatter + body
 const blankFmData = {
 	title: 'Video', channel_name: 'C', channel_username: '@c', channel_url: 'https://www.youtube.com/@c',
 	video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', thumbnail: 't.jpg', thumbnail_text: '', tags: ['music'],
@@ -384,7 +401,7 @@ assert(mergedTagsOnly.includes('title: "Video"'));
 assert(mergedTagsOnly.trimEnd().endsWith('## Summary\n\nText'));
 assert.strictEqual((mergedTagsOnly.match(/^tags:/gm) || []).length, 1);
 
-console.log('✓ Blank-note detection for Untitled notes with tags-only frontmatter passed');
+console.log('✓ Empty-note detection and frontmatter type reading passed');
 
 // Test 42: watch_later / favorite checkbox properties in video summary frontmatter
 console.log('Testing watch_later and favorite frontmatter properties...');

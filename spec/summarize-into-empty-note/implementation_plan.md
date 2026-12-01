@@ -52,10 +52,10 @@ None at this time. Decided with you:
 ### Choosing the target note
 
 #### [MODIFY] `src/utils/frontmatter.ts`
-- [ ] **TASK-1:** Replace `isBlankNoteForSummary()` with `hasEmptyNoteBody(content)`: true when the text after the frontmatter (or the whole text, when there's none) is whitespace only. CRLF line endings and an empty `---\n---` block are handled as before.
+- [x] **TASK-1:** Replace `isBlankNoteForSummary()` with `hasEmptyNoteBody(content)`: true when the text after the frontmatter (or the whole text, when there's none) is whitespace only. CRLF line endings and an empty `---\n---` block are handled as before.
 
 #### [MODIFY] `src/utils/summaryNote.ts`
-- [ ] **TASK-2:** Replace `chooseSummaryTarget()` with `chooseSummaryTarget(content, sourceBasename, frontmatterType, types)`, where `types` holds the *Note type* and *Placeholder note type* values. It returns one of:
+- [x] **TASK-2:** Replace `chooseSummaryTarget()` with `chooseSummaryTarget(content, sourceBasename, frontmatterType, types)`, where `types` holds the *Note type* and *Placeholder note type* values. It returns one of:
   - `{ target: 'new-note' }` when there's no source note or its body isn't empty;
   - `{ target: 'blocked', type }` when the note's `type` is set and is neither value;
   - `{ target: 'current-note', confirm, replaceType }`, where `confirm` is true when the name doesn't start with "Untitled" (any case), and `replaceType` is true when the `type` is the placeholder value.

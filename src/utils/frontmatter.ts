@@ -1450,32 +1450,69 @@ export function getVideoNoteKind(content: string, filePath: string, mediaFolder:
 }
 
 /**
- * Decides whether the summarizer should treat a note as blank and write the summary into it.
- * A note is blank when it's empty, or when all of these hold: its frontmatter has no keys other than
- * `tags`, it has no body, and its name starts with "Untitled" (e.g. a new note that got default tags
- * from a template).
+ * Whether a note has nothing after its frontmatter, so the summarizer can write the summary into it. Only the body
+ * counts: a new note made from a template can have any properties (`tags`, a placeholder `type`, `status: draft`)
+ * and still be waiting for its content.
+ * @param content - The note's full text.
+ * @returns True when the text after the frontmatter, or the whole text when there's none, is whitespace only.
  */
-export function isBlankNoteForSummary(content: string, noteName: string): boolean {
-	if (content.trim() === '') {
-		return true;
-	}
-	if (!/^untitled/i.test(noteName.trim())) {
-		return false;
-	}
-
+export function hasEmptyNoteBody(content: string): boolean {
 	const fmMatch = content.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/);
-	if (!fmMatch) {
-		return false;
+	return content.slice(fmMatch?.[0].length ?? 0).trim() === '';
+}
+
+/**
+ * Reads a note's `type` from its frontmatter text. The summarizer checks it this way rather than through Obsidian's
+ * metadata cache, which can lag behind a note a template has only just written.
+ * @param content - The note's full text.
+ * @returns A one-line value trimmed and without its YAML quotes; for a block or list value, its lines as written,
+ * joined with spaces (so it never matches a plain type name); `''` for an empty value; `undefined` when the note
+ * has no `type` or no frontmatter.
+ */
+export function readFrontmatterType(content: string): string | undefined {
+	const yaml = content.match(/^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/)?.[1];
+	if (yaml === undefined) {
+		return undefined;
 	}
-	const body = content.slice(fmMatch[0].length);
-	if (body.trim() !== '') {
-		return false;
+	const lines = yaml.split(/\r?\n/);
+	const start = lines.findIndex((line) => /^type:/.test(line));
+	if (start === -1) {
+		return undefined;
 	}
 
-	const keys = splitYamlBlocks((fmMatch[1] ?? '').replace(/\r\n/g, '\n'))
-		.filter((block) => block.lines.some((line) => line.trim() !== ''))
-		.map((block) => block.key);
-	return keys.every((key) => key === 'tags');
+	const inline = lines[start].slice('type:'.length).trim();
+	// Indented lines and `- ` items right after the key belong to a block or list value
+	const continuation: string[] = [];
+	for (const line of lines.slice(start + 1)) {
+		if (!/^\s/.test(line) && !/^-(\s|$)/.test(line)) {
+			break;
+		}
+		if (line.trim() !== '') {
+			continuation.push(line.trim());
+		}
+	}
+	if (continuation.length > 0) {
+		return [inline, ...continuation].filter(Boolean).join(' ');
+	}
+	return unquoteYamlScalar(inline);
+}
+
+/**
+ * Removes the quotes around a one-line YAML value, undoing the escapes each quote style allows, so `"New"`,
+ * `'New'` and `New` compare equal.
+ */
+function unquoteYamlScalar(value: string): string {
+	if (/^".*"$/.test(value)) {
+		try {
+			return String(JSON.parse(value)).trim();
+		} catch {
+			return value.slice(1, -1).trim();
+		}
+	}
+	if (/^'.*'$/.test(value)) {
+		return value.slice(1, -1).replace(/''/g, "'").trim();
+	}
+	return value;
 }
 
 /**
