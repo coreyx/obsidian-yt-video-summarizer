@@ -550,3 +550,51 @@ assert.match(summarize70, /blockedSummaryTargetMessage\([^;]*\);\s*return;/);
 assert.match(summarize70, /'Use this note'\)\) \{\s*return;/);
 
 console.log('✓ Summarize command target checks passed');
+
+// Test 71: The empty note shows the run's progress, and is put back when the run fails
+console.log('Testing progress in the empty note a summary goes into...');
+const { editNote } = await loadSource('src/utils/summaryNote.ts');
+const url71 = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const note71 = { path: 'Untitled.md' };
+const fm71 = '---\ntype: New\nstatus: draft\n---\n';
+
+// 71.1: editNote changes an open note through its editor (unsaved edits included), leaving the cursor where it was
+const editor71 = createFakeEditor(fm71, { cursor: 4 });
+const app71 = createFakeApp({ files: { 'Untitled.md': '---\ntype: New\n---\n' }, openEditors: { 'Untitled.md': editor71 } });
+await editNote(app71, note71, (content) => withSummarizingPlaceholder(content, url71));
+assert.strictEqual(editor71.getValue(), `${fm71}\nSummarizing ${url71}…\n`);
+assert.strictEqual(editor71.cursorOffset(), 4);
+assert.strictEqual(app71.files['Untitled.md'], '---\ntype: New\n---\n'); // on disk: untouched, the editor saves it
+await editNote(app71, note71, (content) => withoutSummarizingPlaceholder(content, url71));
+assert.strictEqual(editor71.getValue(), fm71);
+await editNote(app71, note71, (content) => content); // no change, no edit
+assert.strictEqual(editor71.getValue(), fm71);
+
+// 71.2: A note that isn't open is changed on disk
+const closedApp71 = createFakeApp({ files: { 'Untitled.md': fm71 } });
+await editNote(closedApp71, note71, (content) => withSummarizingPlaceholder(content, url71));
+assert.strictEqual(closedApp71.files['Untitled.md'], `${fm71}\nSummarizing ${url71}…\n`);
+
+// 71.3: summarizeVideo() writes the line before fetching, renames the note as soon as the title is known, writes with
+// the placeholder type replaced and status: draft removed, and puts the note back after a failure
+const at71 = (text) => {
+	const index = summarize70.indexOf(text);
+	assert(index >= 0, `summarizeVideo() should contain ${text}`);
+	return index;
+};
+assert(at71('filledNote = { file: sourceFile, originalPath: sourceFile.path, replaceType: target.replaceType };')
+	< at71('await editNote(this.app, sourceFile, (current) => withSummarizingPlaceholder(current, url));'));
+assert(at71('withSummarizingPlaceholder(current, url)') < at71('this.youtubeService.fetchTranscript('));
+assert(at71('this.youtubeService.fetchTranscript(') < at71('} else if (this.settings.getSetNoteTitleFromVideo()) {'));
+assert(at71('await this.setNoteTitle(targetFile, transcript.title);') < at71('this.buildSummaryNoteParts('));
+assert.strictEqual(summarize70.split('this.setNoteTitle(').length - 1, 1);
+assert(summarize70.includes('{ ...typeOptions, overwriteType: typeOptions.overwriteType || filledNote.replaceType, removeDraftStatus: true }'));
+assert.match(summarize70, /if \(filledNote && !succeeded\) \{\s*await this\.restoreFilledSummaryNote\(filledNote, url\);/);
+const restore71 = mainSource70.slice(mainSource70.indexOf('private async restoreFilledSummaryNote('), mainSource70.indexOf('private beginOperation('));
+assert(restore71.includes('await editNote(this.app, filled.file, (current) => withoutSummarizingPlaceholder(current, url));'));
+assert.match(restore71, /filled\.file\.path !== filled\.originalPath && !this\.app\.vault\.getAbstractFileByPath\(filled\.originalPath\)/);
+assert(restore71.includes('await this.app.fileManager.renameFile(filled.file, filled.originalPath);'));
+// A new note in the video summaries folder starts with the same line
+assert(mainSource70.includes('await this.app.vault.create(path, `${summarizingPlaceholder(url)}\\n`);'));
+
+console.log('✓ Progress in the empty note a summary goes into passed');

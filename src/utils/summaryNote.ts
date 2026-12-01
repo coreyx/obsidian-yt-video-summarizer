@@ -352,6 +352,39 @@ export function frontmatterDescriptionToUse(useFrontmatter: boolean, frontmatter
 }
 
 /**
+ * Changes a note's whole text with `edit`. A note that is open in an editor is changed through that editor, for the
+ * same reason as `replaceInNote()`, and only the changed part is replaced, so the cursor elsewhere stays put.
+ * @param edit - Returns the note's new text from its current text.
+ */
+export async function editNote(app: Pick<App, 'workspace' | 'vault'>, file: TFile, edit: (content: string) => string): Promise<void> {
+	for (const leaf of app.workspace.getLeavesOfType('markdown')) {
+		const view = leaf.view;
+		if (!(view instanceof MarkdownView) || view.file?.path !== file.path) {
+			continue;
+		}
+		const editor = view.editor;
+		const before = editor.getValue();
+		const after = edit(before);
+		if (after === before) {
+			return;
+		}
+		let start = 0;
+		while (start < before.length && start < after.length && before[start] === after[start]) {
+			start++;
+		}
+		let end = 0;
+		while (end < before.length - start && end < after.length - start
+			&& before[before.length - 1 - end] === after[after.length - 1 - end]) {
+			end++;
+		}
+		editor.replaceRange(after.slice(start, after.length - end), editor.offsetToPos(start), editor.offsetToPos(before.length - end));
+		return;
+	}
+
+	await app.vault.process(file, edit);
+}
+
+/**
  * Replaces the first occurrence of `search` in a note and returns whether it was found.
  * A note that is open in an editor is changed through that editor: its latest edits may not be saved
  * yet, and vault.process() only sees what is on disk.

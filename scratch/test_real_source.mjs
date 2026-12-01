@@ -183,6 +183,7 @@ try {
 		['src/utils/summaryNote.ts', 'composeSummaryNoteContent'],
 		['src/utils/summaryNote.ts', 'blockedSummaryTargetMessage'],
 		['src/utils/summaryNote.ts', 'confirmSummaryTargetPrompt'],
+		['src/utils/summaryNote.ts', 'editNote'],
 		['src/utils/summaryNote.ts', 'summarizingPlaceholder'],
 		['src/utils/summaryNote.ts', 'withSummarizingPlaceholder'],
 		['src/utils/summaryNote.ts', 'withoutSummarizingPlaceholder'],

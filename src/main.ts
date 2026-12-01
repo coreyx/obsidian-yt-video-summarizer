@@ -58,6 +58,7 @@ import {
 	blockedSummaryTargetMessage,
 	chooseSummaryTarget,
 	confirmSummaryTargetPrompt,
+	editNote,
 	composeSummaryNoteContent,
 	findAvailableNotePath,
 	frontmatterDescriptionToUse,
@@ -69,6 +70,9 @@ import {
 	insertTextAt,
 	normalizeFolderSetting,
 	replaceInNote,
+	summarizingPlaceholder,
+	withSummarizingPlaceholder,
+	withoutSummarizingPlaceholder,
 } from './utils/summaryNote';
 import { defaultMediaExtendedRunOptions, resolveCompanionNoteOptions } from './utils/mediaExtendedOptions';
 import { VaultTagData } from './types';
@@ -81,6 +85,16 @@ interface PendingSummaryNote {
 	sourceFile: TFile | null;
 	link?: string;
 	linkPrefix?: string;
+}
+
+/**
+ * The empty note a summary is being written into, and what's needed to put it back if the run fails.
+ * `replaceType` is true when its `type` is missing or the placeholder, so the note type replaces it.
+ */
+interface FilledSummaryNote {
+	file: TFile;
+	originalPath: string;
+	replaceType: boolean;
 }
 
 /**
@@ -536,6 +550,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		}
 
 		let pendingNote: PendingSummaryNote | null = null;
+		let filledNote: FilledSummaryNote | null = null;
 		let succeeded = false;
 
 		try {
@@ -545,6 +560,9 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			let targetFile: TFile;
 			if (target.target === 'current-note' && sourceFile) {
 				targetFile = sourceFile;
+				// The note shows what it's waiting for, as a new note does; a failed run takes this back out
+				filledNote = { file: sourceFile, originalPath: sourceFile.path, replaceType: target.replaceType };
+				await editNote(this.app, sourceFile, (current) => withSummarizingPlaceholder(current, url));
 			} else {
 				pendingNote = await this.createPendingSummaryNote(url, editor, sourceFile);
 				targetFile = pendingNote.file;
@@ -566,20 +584,18 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			progress.setLabel(`Summarizing "${shortenTitle(transcript.title)}"`);
 			const thumbnailUrl = await YouTubeService.getAvailableThumbnailUrl(transcript.videoId);
 
-			// Step 1.5: New notes are always named after the video as soon as the title is known
+			// Step 1.5: New notes are always named after the video as soon as the title is known, and the empty note
+			// the user started from is too when Set note title from video is on
 			if (pendingNote) {
 				await this.renamePendingSummaryNote(pendingNote, transcript.title);
+			} else if (this.settings.getSetNoteTitleFromVideo()) {
+				await this.setNoteTitle(targetFile, transcript.title);
 			}
 
 			// Steps 2–4, 6–7: AI summary, thumbnail text, tags, body, and frontmatter
 			const parts = await this.buildSummaryNoteParts(transcript, url, thumbnailUrl, customPrompt, progress);
 			let bodyContent = parts.bodyContent;
 			const fmData = parts.fmData;
-
-			// Step 5: Optionally rename the blank note the user started from based on the sanitized video title
-			if (!pendingNote && this.settings.getSetNoteTitleFromVideo()) {
-				await this.setNoteTitle(targetFile, transcript.title);
-			}
 
 			// Step 7.5: Optionally create Media Extended companion note and link bidirectionally
 			if (mediaExtendedOptions.createNote) {
@@ -600,13 +616,18 @@ export class YouTubeSummarizerPlugin extends Plugin {
 
 			// Step 8: Write the frontmatter and body to the target note.
 			// Written through the vault (not the editor) so it lands in the right note regardless of focus.
-			// If the blank note has tags-only frontmatter (or the user typed into it meanwhile), append and
-			// merge frontmatter instead, so existing tags are kept alongside any new ones.
+			// The empty note the user started from keeps its frontmatter (and anything typed into it meanwhile): the
+			// body is appended and the frontmatter merged in, without the Summarizing line. Its placeholder `type` is
+			// replaced whatever Replace existing note type says, and a template's `status: draft` goes.
 			progress.setStage('Writing note');
-			// The note already exists (the blank note, or the placeholder made at the start), so created is its file's creation time
+			// The note already exists (the empty note, or the placeholder made at the start), so created is its file's creation time
 			Object.assign(fmData, this.createdFrontmatter(targetFile.stat.ctime));
+			const typeOptions = this.noteTypeOptions(targetFile.path);
+			const writeOptions = filledNote
+				? { ...typeOptions, overwriteType: typeOptions.overwriteType || filledNote.replaceType, removeDraftStatus: true }
+				: typeOptions;
 			await this.app.vault.process(targetFile, (current) =>
-				composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, this.noteTypeOptions(targetFile.path))
+				composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, writeOptions, filledNote ? url : undefined)
 			);
 			succeeded = true;
 
@@ -620,7 +641,26 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			if (pendingNote && !succeeded) {
 				await this.discardPendingSummaryNote(pendingNote);
 			}
+			if (filledNote && !succeeded) {
+				await this.restoreFilledSummaryNote(filledNote, url);
+			}
 			this.endOperation(progress);
+		}
+	}
+
+	/**
+	 * Puts the empty note a failed summary was going into back as it was: the `Summarizing…` line is removed, and the
+	 * note gets its old name back when it was renamed and nothing has taken that name since.
+	 * @param url - The video URL in the `Summarizing…` line.
+	 */
+	private async restoreFilledSummaryNote(filled: FilledSummaryNote, url: string): Promise<void> {
+		try {
+			await editNote(this.app, filled.file, (current) => withoutSummarizingPlaceholder(current, url));
+			if (filled.file.path !== filled.originalPath && !this.app.vault.getAbstractFileByPath(filled.originalPath)) {
+				await this.app.fileManager.renameFile(filled.file, filled.originalPath);
+			}
+		} catch (error) {
+			console.error('Failed to restore the note after a failed summary:', error);
 		}
 	}
 
@@ -1118,7 +1158,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 
 		const videoId = url.match(VIDEO_ID_REGEX)?.[1] ?? 'video';
 		const path = this.getAvailableNotePath(folderPath, `YouTube Summary ${videoId}`);
-		const file = await this.app.vault.create(path, `Summarizing ${url}…\n`);
+		const file = await this.app.vault.create(path, `${summarizingPlaceholder(url)}\n`);
 
 		const pending: PendingSummaryNote = { file, sourceFile };
 		if (sourceFile) {

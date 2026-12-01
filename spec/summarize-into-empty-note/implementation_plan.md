@@ -81,7 +81,7 @@ None at this time. Decided with you:
   - `blocked`: show the notice and return;
   - `current-note` with `confirm`: `ConfirmModal.confirm(app, 'Write the summary into "<name>"?', '<name> has no text yet. The summary is written into it, and it is renamed to the video's title when Set note title from video is on.', 'Use this note')`, returning if it's declined. The rename part of the message is left out when the setting is off;
   - `new-note`: `createPendingSummaryNote()` as now.
-- [ ] **TASK-8:** Progress in the current note:
+- [x] **TASK-8:** Progress in the current note:
   - at the start, write `summarizingPlaceholder(url)` after the frontmatter through `vault.process()`;
   - move the *Set note title from video* rename to right after the transcript is fetched, remembering the old path;
   - write with `composeSummaryNoteContent()` and the options `{ ...this.noteTypeOptions(path), overwriteType: replaceType || <existing rule>, removeDraftStatus: true }`;

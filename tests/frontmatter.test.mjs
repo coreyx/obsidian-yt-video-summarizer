@@ -899,7 +899,8 @@ assert.strictEqual(shouldOverwriteNoteType('summaryFolder', 'Notes/Videos/a.md',
 const mainSourceForType = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 assert.strictEqual(mainSourceForType.split('type: this.settings.getNoteType().trim() || undefined,').length - 1, 3);
 for (const call of [
-	'composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, this.noteTypeOptions(targetFile.path))',
+	'const typeOptions = this.noteTypeOptions(targetFile.path);',
+	'composeSummaryNoteContent(current, pendingNote !== null, fmData, bodyContent, writeOptions, filledNote ? url : undefined)',
 	'fmData, this.noteTypeOptions(existing.path))',
 	'{ excludeTags: true, ...this.noteTypeOptions(file.path) }',
 	'applyFrontmatter(editor, fmData, this.noteTypeOptions(view?.file?.path))',
