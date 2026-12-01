@@ -1,5 +1,44 @@
 # Release Notes - YouTube Video Summarizer
 
+## v1.26.0
+
+### Highlights
+
+YouTube Video Summarizer v1.26.0 makes the summarizer work with note templates, and brings Media Extended notes in line with summary notes:
+
+* 📝 **Summaries Go Into the Note You Created**: A new note whose only content is frontmatter from a template now receives the summary, instead of getting a second note.
+* ⏳ **Progress in Your Note**: The note shows `Summarizing <URL>…` straight away and is renamed to the video's title as soon as the title is known.
+* 🎬 **`type` and `resource` in Media Extended Notes**: Media Extended notes get a `type` property, and the OKF `resource` with *Add OKF fields* on.
+* 🗒️ **`video_description` in Media Extended Notes**: The video's description moves to `video_description`, leaving `description` for a one-line summary.
+
+### What's Changed in v1.26.0
+
+#### 📝 Summaries Go Into the Note You Created
+* A note now counts as empty when nothing follows its frontmatter, whatever properties a template gave it. Before, any property other than `tags` made the summarizer create a second note.
+* A note whose name doesn't start with "Untitled" asks first: **Use this note**, or **Cancel** to stop.
+* The note's `type` decides whether it's used:
+  * no `type`, or the new *Placeholder note type* (default `New`): it gets your *Note type* (default `Video Summary`);
+  * already your *Note type*: kept;
+  * anything else, such as `Reference`: a notice explains, and the note is left alone.
+* A `status: draft` is removed. Your other properties stay as they are, in order, and your tags are merged with the new ones.
+
+#### ⏳ Progress in Your Note
+* The note shows `Summarizing <URL>…` as soon as the run starts.
+* With *Set note title from video* on, it's renamed to the video's title as soon as the title is fetched, rather than when the summary is done.
+* If the run fails, the line is removed and the note gets its old name back.
+
+#### 🎬 `type` and `resource` in Media Extended Notes
+* Media Extended notes get a `type` property as their first line, from the new *Media Extended note type* setting (default `Video`; leave it blank to leave it out).
+* With *Add OKF fields* on, they also get the OKF `resource`, the same URL as `video`, on the line after it.
+* New notes, rebuilt notes and *Refresh video metadata* add whichever is missing. A value a note already has is never replaced or moved.
+
+#### 🗒️ `video_description` in Media Extended Notes
+* The video's description is now kept in `video_description`, as in summary notes. *Refresh video metadata* and rebuilding rename an older note's multi-line or empty `description` to `video_description`, where it sits.
+* With *Add OKF fields* on, a new or rebuilt Media Extended note without a one-line `description` gets one. It's copied from the video's summary note when that has one, with no AI request. Otherwise, the new *Describe Media Extended notes* setting (on by default) writes one with a small AI request.
+* Media Extended identifies and plays notes by `mx-uid` and `video`, so playback isn't affected.
+
+---
+
 ## v1.25.1
 
 ### Highlights
