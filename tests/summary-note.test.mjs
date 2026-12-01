@@ -460,3 +460,52 @@ assert.deepStrictEqual(target66('---\ntype: Video Summary\n---\n', 'Untitled', {
 assert.deepStrictEqual(target66('---\ntype: New\n---\n', 'Untitled', { noteType: ' ', placeholderType: ' New ' }).target, 'current-note');
 
 console.log('✓ Summary targets for empty notes with template properties passed');
+
+// Test 67: The Summarizing… line shown in an existing note while its summary is generated
+console.log('Testing the Summarizing placeholder in an existing note...');
+const {
+	summarizingPlaceholder,
+	withSummarizingPlaceholder,
+	withoutSummarizingPlaceholder,
+} = await loadSource('src/utils/summaryNote.ts');
+const url67 = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1s';
+const line67 = `Summarizing ${url67}…`;
+assert.strictEqual(summarizingPlaceholder(url67), line67);
+
+// 67.1: Written after the frontmatter and a blank line, or alone when there's no frontmatter
+const fm67 = '---\ntype: New\nstatus: draft\n---\n';
+assert.strictEqual(withSummarizingPlaceholder(fm67, url67), `${fm67}\n${line67}\n`);
+assert.strictEqual(withSummarizingPlaceholder('---\ntype: New\n---', url67), `---\ntype: New\n---\n\n${line67}\n`);
+assert.strictEqual(withSummarizingPlaceholder('', url67), `${line67}\n`);
+assert.strictEqual(withSummarizingPlaceholder('---\r\ntype: New\r\n---\r\n', url67), `---\r\ntype: New\r\n---\r\n\n${line67}\n`);
+
+// 67.2: Removing it gives the note back exactly (a frontmatter block without a final line break gets one), and
+// keeps text typed meanwhile
+for (const original of [fm67, '', '---\r\ntype: New\r\n---\r\n', `${fm67}\n  \n`]) {
+	assert.strictEqual(withoutSummarizingPlaceholder(withSummarizingPlaceholder(original, url67), url67), original);
+}
+assert.strictEqual(withoutSummarizingPlaceholder(withSummarizingPlaceholder('---\ntype: New\n---', url67), url67), '---\ntype: New\n---\n');
+const typed67 = `${withSummarizingPlaceholder(fm67, url67)}My own note.\n`;
+assert.strictEqual(withoutSummarizingPlaceholder(typed67, url67), `${fm67}My own note.\n`);
+const typedAbove67 = `${fm67}Typed first.\n\n${line67}\n`;
+assert.strictEqual(withoutSummarizingPlaceholder(typedAbove67, url67), `${fm67}Typed first.\n`);
+// Another video's line and a note without the line are left alone
+assert.strictEqual(withoutSummarizingPlaceholder(`${fm67}\nSummarizing https://youtu.be/other…\n`, url67), `${fm67}\nSummarizing https://youtu.be/other…\n`);
+assert.strictEqual(withoutSummarizingPlaceholder(fm67, url67), fm67);
+
+// 67.3: composeSummaryNoteContent never leaves the line in
+const data67 = {
+	title: 'Video', channel_name: 'C', channel_username: '@c', channel_url: 'https://www.youtube.com/@c',
+	video_url: url67, thumbnail: 't.jpg', thumbnail_text: '', tags: ['music'],
+};
+const composed67 = composeSummaryNoteContent(withSummarizingPlaceholder(fm67, url67), false, data67, '## Summary\n\nText', {}, url67);
+assert(!composed67.includes('Summarizing'));
+assert(/\n---\n+## Summary\n\nText$/.test(composed67.trimEnd()));
+assert(composed67.includes('\ntype: New\n'));
+const composedTyped67 = composeSummaryNoteContent(typed67, false, data67, '## Summary\n\nText', {}, url67);
+assert(!composedTyped67.includes('Summarizing'));
+assert(composedTyped67.includes('---\nMy own note.\n\n## Summary\n\nText'));
+const composedBare67 = composeSummaryNoteContent(withSummarizingPlaceholder('', url67), false, data67, '## Summary', {}, url67);
+assert(composedBare67.startsWith('---\n') && !composedBare67.includes('Summarizing'));
+
+console.log('✓ Summarizing placeholder in an existing note passed');

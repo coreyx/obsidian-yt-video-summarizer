@@ -201,23 +201,64 @@ export function findAvailableNotePath(
 }
 
 /**
- * The content a summary note ends up with. A new note, or a blank one, gets the frontmatter and body. A blank
- * note that has tags-only frontmatter, or that the user typed into while the summary ran, keeps what it has:
- * the body is appended and the frontmatter merged in, so existing tags are kept alongside the new ones.
+ * The line a note shows while its summary is generated.
+ * @param url - The video being summarized.
+ */
+export function summarizingPlaceholder(url: string): string {
+	return `Summarizing ${url}…`;
+}
+
+/**
+ * Puts the `Summarizing…` line in a note the summary will be written into, after its frontmatter and a blank line,
+ * so the note shows what it's waiting for. `withoutSummarizingPlaceholder()` undoes it exactly.
+ * @param content - The note's text; its body is empty, apart from whitespace.
+ * @param url - The video being summarized.
+ */
+export function withSummarizingPlaceholder(content: string, url: string): string {
+	const frontmatter = content.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/)?.[0];
+	if (frontmatter === undefined) {
+		return `${summarizingPlaceholder(url)}\n${content}`;
+	}
+	const separator = /\n$/.test(frontmatter) ? '' : '\n';
+	return `${frontmatter}${separator}\n${summarizingPlaceholder(url)}\n${content.slice(frontmatter.length)}`;
+}
+
+/**
+ * Removes the `Summarizing…` line `withSummarizingPlaceholder()` added, with the blank line before it, and leaves
+ * everything else, including text the user typed while the summary ran.
+ * @param content - The note's current text.
+ * @param url - The video being summarized.
+ */
+export function withoutSummarizingPlaceholder(content: string, url: string): string {
+	const line = summarizingPlaceholder(url).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const afterBlankLine = new RegExp(`(\\r?\\n)\\r?\\n${line}[ \\t]*(?:\\r?\\n|$)`);
+	if (afterBlankLine.test(content)) {
+		return content.replace(afterBlankLine, '$1');
+	}
+	return content.replace(new RegExp(`^${line}[ \\t]*(?:\\r?\\n|$)`, 'm'), '');
+}
+
+/**
+ * The content a summary note ends up with. A new note, or an empty one, gets the frontmatter and body. An empty
+ * note with frontmatter, or one the user typed into while the summary ran, keeps what it has: the body is appended
+ * and the frontmatter merged in, so the note's own properties are kept and its tags merged with the new ones.
  * @param current - The note's content just before writing.
  * @param isNewNote - Whether the note was created for this summary (its placeholder text is replaced).
  * @param options - How the merge treats properties the note already has, such as its `type`.
+ * @param placeholderUrl - The video URL of the `Summarizing…` line put in an existing note, removed before writing.
  */
 export function composeSummaryNoteContent(
 	current: string,
 	isNewNote: boolean,
 	fmData: FrontmatterData,
 	body: string,
-	options?: FrontmatterOptions
+	options?: FrontmatterOptions,
+	placeholderUrl?: string
 ): string {
-	return isNewNote || current.trim() === ''
+	const existing = placeholderUrl === undefined ? current : withoutSummarizingPlaceholder(current, placeholderUrl);
+	return isNewNote || existing.trim() === ''
 		? `${buildFrontmatter(fmData)}\n\n${body}`
-		: updateNoteContentWithFrontmatter(`${current.trimEnd()}\n\n${body}`, fmData, options);
+		: updateNoteContentWithFrontmatter(`${existing.trimEnd()}\n\n${body}`, fmData, options);
 }
 
 /** The editor methods the insertion helpers use (a subset of Obsidian's `Editor`). */

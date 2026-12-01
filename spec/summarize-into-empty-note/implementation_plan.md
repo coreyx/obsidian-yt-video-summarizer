@@ -61,7 +61,7 @@ None at this time. Decided with you:
   - `{ target: 'current-note', confirm, replaceType }`, where `confirm` is true when the name doesn't start with "Untitled" (any case), and `replaceType` is true when the `type` is the placeholder value.
   
   `frontmatterType` is the parsed value from Obsidian's metadata cache; a non-string value counts as set and other than both values.
-- [ ] **TASK-3:** Placeholder helpers: `summarizingPlaceholder(url)` returns the `Summarizing <URL>…` line, and `withoutSummarizingPlaceholder(content, url)` removes that one line (and the blank line written with it), leaving everything else. `composeSummaryNoteContent()` removes it before appending the summary, so the `current.trim() === ''` case and the merge both see the note without it.
+- [x] **TASK-3:** Placeholder helpers: `summarizingPlaceholder(url)` returns the `Summarizing <URL>…` line, and `withoutSummarizingPlaceholder(content, url)` removes that one line (and the blank line written with it), leaving everything else. `composeSummaryNoteContent()` removes it before appending the summary, so the `current.trim() === ''` case and the merge both see the note without it.
 
 #### [MODIFY] `src/utils/frontmatter.ts`
 - [ ] **TASK-4:** `FrontmatterOptions` gets `removeDraftStatus?: boolean`. With it, `mergeFrontmatter()` drops a `status` line whose value is `draft` (plain or quoted), and leaves any other `status` alone.
