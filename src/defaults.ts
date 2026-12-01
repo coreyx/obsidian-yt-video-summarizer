@@ -435,6 +435,7 @@ export const DEFAULT_SET_NOTE_TITLE_FROM_VIDEO = true;
 export const DEFAULT_VIDEO_SUMMARY_FOLDER = 'Video Summaries';
 export const DEFAULT_NOTE_TYPE = 'Video Summary';
 export const DEFAULT_NOTE_TYPE_OVERWRITE: NoteTypeOverwrite = 'summaryFolder';
+export const DEFAULT_PLACEHOLDER_NOTE_TYPE = 'New';
 // Off by default: it adds an AI request per summary, and the properties are only useful to OKF-aware tools
 export const DEFAULT_ADD_OKF_FIELDS = false;
 export const DEFAULT_MEDIA_EXTENDED_NOTE_TYPE = 'Video';

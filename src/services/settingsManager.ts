@@ -17,6 +17,7 @@ import {
     DEFAULT_VIDEO_SUMMARY_FOLDER,
     DEFAULT_NOTE_TYPE,
     DEFAULT_NOTE_TYPE_OVERWRITE,
+    DEFAULT_PLACEHOLDER_NOTE_TYPE,
     DEFAULT_ADD_OKF_FIELDS,
     DEFAULT_MEDIA_EXTENDED_NOTE_TYPE,
     DEFAULT_DESCRIBE_MEDIA_EXTENDED_NOTES,
@@ -65,6 +66,7 @@ export class SettingsManager implements PluginSettings {
             videoSummaryFolder: DEFAULT_VIDEO_SUMMARY_FOLDER,
             noteType: DEFAULT_NOTE_TYPE,
             noteTypeOverwrite: DEFAULT_NOTE_TYPE_OVERWRITE,
+            placeholderNoteType: DEFAULT_PLACEHOLDER_NOTE_TYPE,
             addOkfFields: DEFAULT_ADD_OKF_FIELDS,
             mediaExtendedNoteType: DEFAULT_MEDIA_EXTENDED_NOTE_TYPE,
             describeMediaExtendedNotes: DEFAULT_DESCRIBE_MEDIA_EXTENDED_NOTES,
@@ -114,6 +116,7 @@ export class SettingsManager implements PluginSettings {
                 videoSummaryFolder: rawSettings.videoSummaryFolder ?? this.settings.videoSummaryFolder,
                 noteType: rawSettings.noteType ?? this.settings.noteType,
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
+                placeholderNoteType: rawSettings.placeholderNoteType ?? this.settings.placeholderNoteType,
                 addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
                 mediaExtendedNoteType: rawSettings.mediaExtendedNoteType ?? this.settings.mediaExtendedNoteType,
                 describeMediaExtendedNotes: rawSettings.describeMediaExtendedNotes ?? this.settings.describeMediaExtendedNotes,
@@ -165,6 +168,7 @@ export class SettingsManager implements PluginSettings {
                 videoSummaryFolder: rawSettings.videoSummaryFolder ?? this.settings.videoSummaryFolder,
                 noteType: rawSettings.noteType ?? this.settings.noteType,
                 noteTypeOverwrite: rawSettings.noteTypeOverwrite ?? this.settings.noteTypeOverwrite,
+                placeholderNoteType: rawSettings.placeholderNoteType ?? this.settings.placeholderNoteType,
                 addOkfFields: rawSettings.addOkfFields ?? this.settings.addOkfFields,
                 mediaExtendedNoteType: rawSettings.mediaExtendedNoteType ?? this.settings.mediaExtendedNoteType,
                 describeMediaExtendedNotes: rawSettings.describeMediaExtendedNotes ?? this.settings.describeMediaExtendedNotes,
@@ -495,6 +499,19 @@ export class SettingsManager implements PluginSettings {
 
     updateNoteTypeOverwrite(value: NoteTypeOverwrite): void {
         this.settings.noteTypeOverwrite = value;
+        this.saveData();
+    }
+
+    /**
+     * The `type` a template gives new notes before they have a real one (default "New"). Summarizing into an empty
+     * note with this type replaces it. A saved blank value stays blank: then only a note without `type` is untyped.
+     */
+    getPlaceholderNoteType(): string {
+        return this.settings.placeholderNoteType ?? DEFAULT_PLACEHOLDER_NOTE_TYPE;
+    }
+
+    updatePlaceholderNoteType(value: string): void {
+        this.settings.placeholderNoteType = value;
         this.saveData();
     }
 

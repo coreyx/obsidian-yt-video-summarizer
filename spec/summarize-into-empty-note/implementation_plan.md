@@ -69,7 +69,7 @@ None at this time. Decided with you:
 ### Settings
 
 #### [MODIFY] `src/types.ts`, `src/defaults.ts`, `src/services/settingsManager.ts`
-- [ ] **TASK-5:** `placeholderNoteType` (default `'New'`; a blank value is kept as blank), with `getPlaceholderNoteType()` and `updatePlaceholderNoteType()`, loaded like `noteType`.
+- [x] **TASK-5:** `placeholderNoteType` (default `'New'`; a blank value is kept as blank), with `getPlaceholderNoteType()` and `updatePlaceholderNoteType()`, loaded like `noteType`.
 
 #### [MODIFY] `src/ui/settings.ts`
 - [ ] **TASK-6:** A *Placeholder note type* text field after *Note type*: "A `type` that new notes get from a template before they're given a real one (defaults to "New"). Summarizing into an empty note with this type replaces it with the note type. Leave blank if your new notes have no `type`."

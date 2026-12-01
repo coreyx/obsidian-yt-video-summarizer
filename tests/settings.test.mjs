@@ -303,3 +303,15 @@ assert.strictEqual(describeSettings.manager.getDescribeMediaExtendedNotes(), tru
 assert.strictEqual(describeSettings.lastSaved().describeMediaExtendedNotes, true);
 
 console.log('✓ Describe Media Extended notes setting passed');
+
+// Test 69: The Placeholder note type setting defaults to New, keeps a saved blank value, and saves changes
+console.log('Testing the Placeholder note type setting...');
+assert.strictEqual((await loadSettingsManager(null)).manager.getPlaceholderNoteType(), 'New');
+assert.strictEqual((await loadSettingsManager({ settings: { placeholderNoteType: '' } })).manager.getPlaceholderNoteType(), '');
+const placeholderSettings = await loadSettingsManager({ settings: { placeholderNoteType: 'Inbox' } });
+assert.strictEqual(placeholderSettings.manager.getPlaceholderNoteType(), 'Inbox');
+placeholderSettings.manager.updatePlaceholderNoteType('Untyped');
+assert.strictEqual(placeholderSettings.manager.getPlaceholderNoteType(), 'Untyped');
+assert.strictEqual(placeholderSettings.lastSaved().placeholderNoteType, 'Untyped');
+
+console.log('✓ Placeholder note type setting passed');

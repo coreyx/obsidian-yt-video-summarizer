@@ -56,6 +56,8 @@ export interface StoredSettings {
 	/** Value of the `type` property in summary notes; blank leaves the property out */
 	noteType?: string;
 	noteTypeOverwrite?: NoteTypeOverwrite;
+	/** A `type` new notes get from a template before they have a real one; blank means only a missing `type` */
+	placeholderNoteType?: string;
 	/** Add the OKF `description`, `resource` and `generated` properties to summary notes */
 	addOkfFields?: boolean;
 	/** Value of the `type` property in Media Extended notes; blank leaves the property out */
@@ -167,6 +169,9 @@ export interface PluginSettings {
 
 	getNoteTypeOverwrite(): NoteTypeOverwrite;
 	updateNoteTypeOverwrite(value: NoteTypeOverwrite): void;
+
+	getPlaceholderNoteType(): string;
+	updatePlaceholderNoteType(value: string): void;
 
 	getAddOkfFields(): boolean;
 	updateAddOkfFields(value: boolean): void;
