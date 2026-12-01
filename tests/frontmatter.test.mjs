@@ -1170,4 +1170,30 @@ assert(!hasOrphanedLines(keptBlocksMerged));
 
 console.log('✓ merging over block values passed');
 
+// Test 68: Filling an empty note a template made: status: draft goes, a placeholder type is replaced, the rest is kept
+console.log('Testing the merge into an empty note with template properties...');
+const templateData = {
+	type: 'Video Summary', title: 'Video', channel_name: 'C', channel_username: '@c', channel_url: 'https://www.youtube.com/@c',
+	video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', thumbnail: 't.jpg', thumbnail_text: '', tags: ['music'],
+};
+const templateYaml = 'type: New\naliases:\n  - Later\nstatus: draft\nsource: book\ntags:\n  - inbox';
+
+// 68.1: status: draft (plain or quoted) is removed; the placeholder type is replaced in place; other keys stay in order
+const filled = mergeFrontmatter(templateYaml, templateData, { overwriteType: true, removeDraftStatus: true });
+assert(!/^status:/m.test(filled));
+assert(filled.startsWith('type: Video Summary\naliases:\n  - Later\nsource: book\n'));
+assert(filled.includes('  - inbox') && filled.includes('  - music'));
+assert.strictEqual(mergeFrontmatter('status: "draft"\ntype: New', templateData, { overwriteType: true, removeDraftStatus: true }).match(/^status:/m), null);
+assert.strictEqual(mergeFrontmatter("status: 'draft'", templateData, { removeDraftStatus: true }).match(/^status:/m), null);
+
+// 68.2: Any other status is kept, as is status: draft without the option
+assert(mergeFrontmatter('status: active\ntype: New', templateData, { overwriteType: true, removeDraftStatus: true }).includes('status: active\n'));
+assert(mergeFrontmatter('status: drafted', templateData, { removeDraftStatus: true }).includes('status: drafted\n'));
+assert(mergeFrontmatter(templateYaml, templateData, { overwriteType: true }).includes('\nstatus: draft\n'));
+
+// 68.3: Without overwriteType, the note's own type stays
+assert(mergeFrontmatter(templateYaml, templateData, { removeDraftStatus: true }).startsWith('type: New\n'));
+
+console.log('✓ merge into an empty note with template properties passed');
+
 console.log('\nAll tests passed successfully!');

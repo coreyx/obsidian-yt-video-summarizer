@@ -68,6 +68,11 @@ export interface FrontmatterOptions {
 	 * `type` is only added to notes without one.
 	 */
 	overwriteType?: boolean;
+	/**
+	 * Drop a `status` whose value is `draft`. Used when a summary is written into an empty note: a template's
+	 * `status: draft` marks a note still waiting for content, which it no longer is. Any other `status` is kept.
+	 */
+	removeDraftStatus?: boolean;
 }
 
 /**
@@ -355,7 +360,8 @@ export function needsOkfDescription(content: string): boolean {
  * `video_description`, or is written in place of a `description` property from before 1.23.0 (a block or empty value, in a note
  * without `video_description`; see `isLegacyDescriptionValue()`). Any other `description` is kept unchanged.
  * A non-blank `data.type` is added as the first line of a note without `type`. A `type` the note already has is
- * replaced in place only with `options.overwriteType`, and kept as it is otherwise.
+ * replaced in place only with `options.overwriteType`, and kept as it is otherwise. With `options.removeDraftStatus`,
+ * a `status: draft` line is dropped.
  * The OKF fields are only ever added, never changed: `description` after `type` (or first) when no `description`
  * is left after the merge, `resource` after `video_url`, and `generated` after `created`, with `at` read from
  * the note's own `created` date and time when it has one.
@@ -490,6 +496,11 @@ export function mergeFrontmatter(
 				continue;
 			} else {
 				inTagsBlock = false;
+			}
+
+			if (key === 'status' && options?.removeDraftStatus && unquoteYamlScalar(keyMatch[2].trim()) === 'draft') {
+				inDescBlock = false;
+				continue;
 			}
 
 			if (key === 'type' && typeLine && options?.overwriteType) {

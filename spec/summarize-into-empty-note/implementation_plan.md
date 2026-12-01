@@ -64,7 +64,7 @@ None at this time. Decided with you:
 - [x] **TASK-3:** Placeholder helpers: `summarizingPlaceholder(url)` returns the `Summarizing <URL>…` line, and `withoutSummarizingPlaceholder(content, url)` removes that one line (and the blank line written with it), leaving everything else. `composeSummaryNoteContent()` removes it before appending the summary, so the `current.trim() === ''` case and the merge both see the note without it.
 
 #### [MODIFY] `src/utils/frontmatter.ts`
-- [ ] **TASK-4:** `FrontmatterOptions` gets `removeDraftStatus?: boolean`. With it, `mergeFrontmatter()` drops a `status` line whose value is `draft` (plain or quoted), and leaves any other `status` alone.
+- [x] **TASK-4:** `FrontmatterOptions` gets `removeDraftStatus?: boolean`. With it, `mergeFrontmatter()` drops a `status` line whose value is `draft` (plain or quoted), and leaves any other `status` alone.
 
 ### Settings
 
