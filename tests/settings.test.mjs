@@ -314,4 +314,10 @@ placeholderSettings.manager.updatePlaceholderNoteType('Untyped');
 assert.strictEqual(placeholderSettings.manager.getPlaceholderNoteType(), 'Untyped');
 assert.strictEqual(placeholderSettings.lastSaved().placeholderNoteType, 'Untyped');
 
+// 69.2: The settings tab shows it right after Note type, and saves it trimmed
+const settingsTabSource = readFileSync(new URL('../src/ui/settings.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const settingNames = [...settingsTabSource.matchAll(/\.setName\('([^']+)'\)/g)].map((m) => m[1]);
+assert.strictEqual(settingNames[settingNames.indexOf('Note type') + 1], 'Placeholder note type');
+assert.match(settingsTabSource, /setValue\(this\.settings\.getPlaceholderNoteType\(\)\)[\s\S]{0,120}updatePlaceholderNoteType\(value\.trim\(\)\)/);
+
 console.log('✓ Placeholder note type setting passed');

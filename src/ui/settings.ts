@@ -341,6 +341,19 @@ export class SettingsTab extends PluginSettingTab {
                     })
             );
 
+        // The `type` a template gives new notes before they have a real one; a blank value is saved as blank
+        new Setting(containerEl)
+            .setName('Placeholder note type')
+            .setDesc('A `type` that new notes get from a template before they\'re given a real one (defaults to "New"). Summarizing into an empty note with this type replaces it with the note type; an empty note with any other type is left alone. Leave blank if your new notes have no `type`.')
+            .addText(text =>
+                text
+                    .setPlaceholder('New')
+                    .setValue(this.settings.getPlaceholderNoteType())
+                    .onChange(async (value) => {
+                        await this.settings.updatePlaceholderNoteType(value.trim());
+                    })
+            );
+
         // When an existing `type` is replaced
         const noteTypeOverwriteOptions: Record<NoteTypeOverwrite, string> = {
             summaryFolder: 'Only in the video summaries folder',
