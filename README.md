@@ -161,9 +161,11 @@ Lower values (closer to 0) produce more consistent and focused summaries, while 
 
 **Generate Wikilinks for Technical Terms**: Formats extracted technical terms with Obsidian `[[wikilinks]]` (e.g. `- **[[Term]]**: explanation`). Enabled by default. When disabled, terms are retained as bold text without wikilinks (`- **Term**: explanation`).
 
-**Video Summaries Folder**: Default / fallback folder for new video summary notes, used when you summarize from a note that already has content or frontmatter. Defaults to `Video Summaries` in the vault root.
+**Video Summaries Folder**: Default / fallback folder for new video summary notes, used when you summarize from a note that already has text in its body. Defaults to `Video Summaries` in the vault root.
 
 **Note Type**: The value written to the `type` property at the top of new video summary notes. Defaults to `Video Summary`. Quotes are added only when YAML needs them (e.g. for `true` or a value with a colon). Leave it blank to leave `type` out; existing values are then left alone.
+
+**Placeholder Note Type**: A `type` that new notes get from a template before they're given a real one. Defaults to `New`. When you summarize into an empty note with this type, it's replaced with the *Note type* value, whatever *Replace existing note type* says. An empty note with any other `type` (other than the *Note type* value) is left alone: see *Where the summary goes*. Leave it blank if your new notes have no `type`.
 
 **Replace Existing Note Type**: What *Refresh video metadata*, regenerating a summary and the transcript command do when a note already has a `type`. *Only in the video summaries folder* (the default) replaces it in notes in that folder or its subfolders and keeps it elsewhere, since notes outside the folder can have a video URL too; *Never* only adds `type` to notes without one; *Always* sets it in every note. A note without `type` gets it as its first property in every mode.
 
@@ -183,7 +185,7 @@ Each field is only added to a note that doesn't have it; a value already there i
 
 Media Extended notes get `resource`, after `video`, only when `video` is a web address, and no `generated`. A new or rebuilt Media Extended note without a one-line `description` gets one after `type`, copied from the video's summary note when that has one (no AI request); otherwise it's written by AI when *Describe Media Extended notes* is on. *Refresh video metadata* never adds a `description`.
 
-**Set Note Title from Video**: When summarizing into a blank note, automatically renames it to the sanitized title of the YouTube video, ensuring safe filenames across Windows, macOS, Linux, and Obsidian wikilinks. New notes created in the video summaries folder are always named after the video.
+**Set Note Title from Video**: When summarizing into an empty note, renames it to the sanitized title of the YouTube video as soon as the title is fetched, ensuring safe filenames across Windows, macOS, Linux, and Obsidian wikilinks. New notes created in the video summaries folder are always named after the video.
 
 **Include Title in Note Body**: Includes the video title as a heading (`# Title`) in the note body. Disabled by default since the title is already preserved in the note filename and YAML frontmatter.
 
@@ -245,7 +247,13 @@ Model pricing is displayed in the settings UI — next to each model in the prov
 
 ## Usage
 
-**Where the summary goes**: Run the summarizer from a **blank note** and the summary is written into that note. A note also counts as blank when its name starts with "Untitled", it has no body, and its only frontmatter is `tags` (e.g. a new note from a template); your tags are kept and merged with any new ones. Run it from a note that already has a body and/or frontmatter, and a new note is created in the *Video summaries folder* (default `Video Summaries/`), a link to it is inserted at your cursor, and the summary is written to the new note when it's ready — you can keep working in other notes in the meantime. If the summary fails, the new note is moved to the trash and the link is removed.
+**Where the summary goes**: Run the summarizer from an **empty note**, one with nothing after its frontmatter, and the summary is written into that note. Its properties can be anything a template gave it:
+- A note whose name starts with "Untitled" is used straight away. Any other empty note asks first: **Use this note**, or **Cancel** to stop.
+- Its `type` decides whether it's used. With no `type`, or the *Placeholder note type* (`New` by default), it gets the *Note type* value (`Video Summary` by default), and one that already has the *Note type* value keeps it. With any other `type`, such as `Reference`, a notice says so and nothing is summarized, so a note you set up for something else isn't taken over.
+- A `status: draft` is removed, since the note isn't waiting for content any more. Your other properties are kept in their order, and your tags are merged with any new ones.
+- While the summary is generated, the note shows `Summarizing <URL>…`, and it's renamed to the video's title as soon as the title is fetched (with *Set note title from video* on). If the summary fails, the line is removed and the note gets its old name back.
+
+Run it from a note that already has text in its body, and a new note is created in the *Video summaries folder* (default `Video Summaries/`), a link to it is inserted at your cursor, and the summary is written to the new note when it's ready — you can keep working in other notes in the meantime. If the summary fails, the new note is moved to the trash and the link is removed.
 
 **Seeing what's happening**: While a command is fetching from YouTube or waiting on the AI model, one notice stays on screen until it finishes, for example `Summarizing "Video Title" · Generating summary with qwen2.5-coder-7b-instruct… 1:12`. It shows the current stage and the elapsed time, and the same stage and timer appear in the status bar on desktop. There is no percentage for the AI step, because the plugin only receives the summary when it's complete. If something fails, the error notice stays for 10 seconds and says which stage it failed in. Only one operation runs at a time; starting another tells you what is still running.
 

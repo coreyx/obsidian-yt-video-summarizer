@@ -258,14 +258,14 @@ Checks that no test file defines a copy of an exported `src/` function, that the
 ### Test files
 | File | Covers (test numbers) |
 |---|---|
-| `frontmatter.test.mjs` | Sanitizing (1, 2), building and merging frontmatter (3, 4, 10), hashtags (7), YouTube URL detection (8), description frontmatter and tag deduplication (20), video stats (33), metadata refresh and YAML block merging (34), blank-note detection (36), `watch_later` / `favorite` (42), `video_url` order and `topic` (46), `published_at` date and time and `created` (48), `host` / `platform` and other sites' notes (49), `video_description` and the older `description` (51), keeping a one-line `description` (52), the `type` property and when it is replaced (53), OKF fields (55), the UTC offset for `generated.at` (56), merging over block values (59) |
+| `frontmatter.test.mjs` | Sanitizing (1, 2), building and merging frontmatter (3, 4, 10), hashtags (7), YouTube URL detection (8), description frontmatter and tag deduplication (20), video stats (33), metadata refresh and YAML block merging (34), empty-note detection and reading `type` (36), `watch_later` / `favorite` (42), `video_url` order and `topic` (46), `published_at` date and time and `created` (48), `host` / `platform` and other sites' notes (49), `video_description` and the older `description` (51), keeping a one-line `description` (52), the `type` property and when it is replaced (53), OKF fields (55), the UTC offset for `generated.at` (56), merging over block values (59), the merge into an empty note with template properties (68) |
 | `timestamps.test.mjs` | Timestamp parts, links and transcript formatting, transcript dump in summaries (17) |
 | `media-extended.test.mjs` | Companion notes and covers (19, 35), missing-companion detection (22), descriptions and timestamps (26, 26b), adding Description / Transcript sections (32), companion notes in either direction (39), plugin detection and settings layout (40), `type` and `resource` in Media Extended notes (61), the video description and one-line description in Media Extended notes (63) |
 | `youtube.test.mjs` | HTML decoding (5), YouTube tags (18), playlist discovery and the note meta line (21), publish date and time (47) |
 | `tags.test.mjs` | Vault tag cache, AI tag prompt and grouped deduplication (28), Tag with AI / Tag with YouTube (38) |
 | `providers.test.mjs` | Topic tag parsing (6), OpenAI request settings and `max_tokens` fallback (14), LM Studio URLs, model parsing and provider sync (25), the batched topic prompt and its replies (50), the OKF description request (57) |
-| `settings.test.mjs` | Model retirement on start-up (12, 13), per-run Media Extended options (24), default prompt upgrade (45), note type settings (54), the Add OKF fields setting (58), the Media Extended note type setting (62), the Describe Media Extended notes setting (65) |
-| `summary-note.test.mjs` | Folder filtering and sorting (11, 23), body title (15), technical-term wikilinks (16), note placement, paths and link handling (31), Add description to video summary note (37), link updates in unsaved notes (41), the URL a regenerated summary note keeps (60), copying a one-line description (64) |
+| `settings.test.mjs` | Model retirement on start-up (12, 13), per-run Media Extended options (24), default prompt upgrade (45), note type settings (54), the Add OKF fields setting (58), the Media Extended note type setting (62), the Describe Media Extended notes setting (65), the Placeholder note type setting (69) |
+| `summary-note.test.mjs` | Folder filtering and sorting (11, 23), body title (15), technical-term wikilinks (16), note placement, paths and link handling (31), Add description to video summary note (37), link updates in unsaved notes (41), the URL a regenerated summary note keeps (60), copying a one-line description (64), summary targets for empty notes with template properties (66), the Summarizing placeholder (67), the summarize command's target checks (70), progress in the empty note (71) |
 | `operations.test.mjs` | Batch progress and reports (29), live operation status (44) |
 
 ---
@@ -767,11 +767,16 @@ This section preserves technical and design questions asked during development f
 
 ---
 
-### Q22: When does the summarizer treat the current note as blank?
+### Q22: When does the summarizer write into the current note?
 
-**Context**: User requested that a note count as blank even if it has tags when: (1) tags are the only frontmatter, (2) no body exists, and (3) the note name starts with "Untitled" (refines Q17).
+**Context**: A note counted as blank only when it was empty, or named "Untitled…" with `tags` as its only property (refines Q17). Templates that add other properties, such as a placeholder `type` or `status: draft`, made new notes fail that test, so the summary went into a second note.
 
-**Answer**: [`isBlankNoteForSummary(content, noteName)`](src/utils/frontmatter.ts) returns true for an empty note, or when **all** of these hold: the name starts with "Untitled" (case-insensitive, so "Untitled 3" matches), the content is a frontmatter block followed only by whitespace, and every top-level frontmatter key is `tags` (list or inline form; an empty `---`/`---` block also qualifies). Step 0 of `summarizeVideo()` uses it instead of `content.trim() === ''`. Writing then takes the existing merge path (`updateNoteContentWithFrontmatter()`), which keeps the note's tags and merges new ones; *Set note title from video* renames the Untitled note as before.
+**Answer**: [`chooseSummaryTarget(content, basename, types)`](src/utils/summaryNote.ts) decides, before the run starts:
+- **`new-note`** when there's no source note, or [`hasEmptyNoteBody()`](src/utils/frontmatter.ts) is false (text after the frontmatter).
+- **`blocked`** when the note's `type`, read from the text by `readFrontmatterType()` (the metadata cache can lag behind a template), is set and is neither the *Placeholder note type* nor the *Note type*. `summarizeVideo()` shows `blockedSummaryTargetMessage()` and returns.
+- **`current-note`** otherwise, with `confirm` when the name doesn't start with "Untitled" (`summarizeVideo()` asks with `confirmSummaryTargetPrompt()`), and `replaceType` when the `type` is missing, empty or the placeholder.
+
+For `current-note`, `summarizeVideo()` writes `withSummarizingPlaceholder()` through `editNote()` (the open editor, so unsaved edits survive), renames the note when the transcript arrives, and writes with `composeSummaryNoteContent(..., writeOptions, url)`, which strips the line and merges with `overwriteType` (forced on by `replaceType`) and `removeDraftStatus`. A failed run calls `restoreFilledSummaryNote()`: the line is removed and the old name restored if it's still free.
 
 ---
 

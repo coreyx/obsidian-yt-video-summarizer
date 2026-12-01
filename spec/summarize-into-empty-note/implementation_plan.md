@@ -90,7 +90,7 @@ None at this time. Decided with you:
 ### Docs
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-9:** README: rewrite *Where the summary goes* for empty notes, the confirmation, the `type` rules and `status: draft`, and the progress line; add *Placeholder Note Type*; update *Set Note Title from Video* for the earlier rename. CHANGELOG `Changed` and `Added` entries under Unreleased. DEVELOPMENT test table rows for the new tests.
+- [x] **TASK-9:** README: rewrite *Where the summary goes* for empty notes, the confirmation, the `type` rules and `status: draft`, and the progress line; add *Placeholder Note Type*; update *Set Note Title from Video* for the earlier rename. CHANGELOG `Changed` and `Added` entries under Unreleased. DEVELOPMENT test table rows for the new tests.
 
 ## Verification Plan
 
