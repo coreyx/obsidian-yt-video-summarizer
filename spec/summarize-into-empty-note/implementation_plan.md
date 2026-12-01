@@ -77,7 +77,7 @@ None at this time. Decided with you:
 ### The summarize command
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-7:** In `summarizeVideo()`, choose the target before `beginOperation()` (after the busy check, so nothing else is running while the dialog is open):
+- [x] **TASK-7:** In `summarizeVideo()`, choose the target before `beginOperation()` (after the busy check, so nothing else is running while the dialog is open):
   - `blocked`: show the notice and return;
   - `current-note` with `confirm`: `ConfirmModal.confirm(app, 'Write the summary into "<name>"?', '<name> has no text yet. The summary is written into it, and it is renamed to the video's title when Set note title from video is on.', 'Use this note')`, returning if it's declined. The rename part of the message is left out when the setting is off;
   - `new-note`: `createPendingSummaryNote()` as now.

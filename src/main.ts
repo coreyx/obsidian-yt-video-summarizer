@@ -55,7 +55,9 @@ import { buildVaultTagData, collectVaultTagCounts } from './utils/vaultTags';
 import { collectVideoTags } from './utils/youtubeMetadata';
 import {
 	buildSummaryBody,
+	blockedSummaryTargetMessage,
 	chooseSummaryTarget,
+	confirmSummaryTargetPrompt,
 	composeSummaryNoteContent,
 	findAvailableNotePath,
 	frontmatterDescriptionToUse,
@@ -490,9 +492,11 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	 * @param mediaExtendedOptions - Optional per-run Media Extended options (defaults to permanent settings).
 	 * @returns {Promise<void>} A promise that resolves when the video is summarized.
 	 *
-	 * When triggered from a blank note, the summary is written into that note. Otherwise a new note is
-	 * created in the video summaries folder, linked at the cursor, and filled in when the summary is done.
-	 * All writes go through the vault, so the user can switch notes while the summary is generated.
+	 * When triggered from a note with nothing after its frontmatter, the summary is written into that note (after
+	 * asking, unless its name starts with "Untitled"), and nothing is written when the note's `type` is its own (see
+	 * `chooseSummaryTarget()`). Otherwise a new note is created in the video summaries folder, linked at the cursor,
+	 * and filled in when the summary is done. All writes go through the vault, so the user can switch notes while
+	 * the summary is generated.
 	 */
 	private async summarizeVideo(
 		url: string,
@@ -505,6 +509,27 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		if (!this.ensureAIReady()) {
 			return;
 		}
+		// Checked before the dialog below, so the user isn't asked about a run that then can't start
+		if (this.isProcessing) {
+			this.showBusyNotice();
+			return;
+		}
+
+		// Step 0: Decide where the summary goes, before the run starts, since it may mean asking the user
+		const sourceFile = view?.file ?? null;
+		const summaryTypes = { noteType: this.settings.getNoteType(), placeholderType: this.settings.getPlaceholderNoteType() };
+		const target = chooseSummaryTarget(editor.getValue(), sourceFile?.basename ?? null, summaryTypes);
+		if (target.target === 'blocked') {
+			new Notice(blockedSummaryTargetMessage(sourceFile?.basename ?? '', target.type, summaryTypes), 10000);
+			return;
+		}
+		if (target.target === 'current-note' && target.confirm && sourceFile) {
+			const prompt = confirmSummaryTargetPrompt(sourceFile.basename, this.settings.getSetNoteTitleFromVideo());
+			if (!await ConfirmModal.confirm(this.app, prompt.title, prompt.message, 'Use this note')) {
+				return;
+			}
+		}
+
 		const progress = this.beginOperation('Summarizing video');
 		if (!progress) {
 			return;
@@ -515,13 +540,10 @@ export class YouTubeSummarizerPlugin extends Plugin {
 
 		try {
 
-			// Step 0: Decide where the summary goes. A blank note (including an "Untitled" note with only
-			// tags in its frontmatter) receives it directly; any other note gets a link at the cursor to a
-			// new note in the video summaries folder.
-			const sourceFile = view?.file ?? null;
+			// An empty note receives the summary directly; any other note gets a link at the cursor to a new note in
+			// the video summaries folder
 			let targetFile: TFile;
-			const summaryTypes = { noteType: this.settings.getNoteType(), placeholderType: '' };
-			if (chooseSummaryTarget(editor.getValue(), sourceFile?.basename ?? null, summaryTypes).target === 'current-note' && sourceFile) {
+			if (target.target === 'current-note' && sourceFile) {
 				targetFile = sourceFile;
 			} else {
 				pendingNote = await this.createPendingSummaryNote(url, editor, sourceFile);

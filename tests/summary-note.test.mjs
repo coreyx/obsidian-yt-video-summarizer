@@ -509,3 +509,44 @@ const composedBare67 = composeSummaryNoteContent(withSummarizingPlaceholder('', 
 assert(composedBare67.startsWith('---\n') && !composedBare67.includes('Summarizing'));
 
 console.log('✓ Summarizing placeholder in an existing note passed');
+
+// Test 70: The summarize command asks before using a named empty note, and stops on a note with a type of its own
+console.log('Testing the summarize command target checks...');
+const { blockedSummaryTargetMessage, confirmSummaryTargetPrompt } = await loadSource('src/utils/summaryNote.ts');
+
+// 70.1: The notice names the note's type and the accepted ones that aren't blank
+assert.strictEqual(
+	blockedSummaryTargetMessage('Reading list', 'Reference', { noteType: 'Video Summary', placeholderType: 'New' }),
+	'"Reading list" has the type "Reference", not "New" or "Video Summary", so the summary wasn\'t written into it. Change its type, or summarize from another note.'
+);
+assert(blockedSummaryTargetMessage('Untitled', 'New', { noteType: 'Video Summary', placeholderType: '' }).includes('"New", not "Video Summary", so'));
+assert(blockedSummaryTargetMessage('Untitled', 'Book', { noteType: ' ', placeholderType: '' }).includes('"Book", so'));
+
+// 70.2: The confirmation mentions the rename only when the note will be renamed
+assert.deepStrictEqual(confirmSummaryTargetPrompt('Reading list', true), {
+	title: 'Write the summary into "Reading list"?',
+	message: '"Reading list" has no text yet. The summary is written into it, and it\'s renamed to the video\'s title.',
+});
+assert.strictEqual(confirmSummaryTargetPrompt('Reading list', false).message, '"Reading list" has no text yet. The summary is written into it.');
+
+// 70.3: summarizeVideo() decides the target before the run starts: a blocked note gets the notice, a named one the
+// dialog, and declining returns before anything is written or created
+const mainSource70 = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const summarize70 = mainSource70.slice(mainSource70.indexOf('private async summarizeVideo('), mainSource70.indexOf('private beginOperation('));
+const at70 = (text) => {
+	const index = summarize70.indexOf(text);
+	assert(index >= 0, `summarizeVideo() should contain ${text}`);
+	return index;
+};
+assert(at70('if (this.isProcessing)') < at70('chooseSummaryTarget('));
+assert(at70('placeholderType: this.settings.getPlaceholderNoteType()') < at70('chooseSummaryTarget('));
+assert(at70('chooseSummaryTarget(') < at70("target.target === 'blocked'"));
+assert(at70("target.target === 'blocked'") < at70('blockedSummaryTargetMessage('));
+assert(at70('blockedSummaryTargetMessage(') < at70('target.confirm'));
+assert(at70('target.confirm') < at70("ConfirmModal.confirm(this.app, prompt.title, prompt.message, 'Use this note')"));
+assert(at70("'Use this note'") < at70("this.beginOperation('Summarizing video')"));
+assert(at70("this.beginOperation('Summarizing video')") < at70('this.createPendingSummaryNote('));
+assert.match(summarize70, /blockedSummaryTargetMessage\([^;]*\);\s*return;/);
+assert.match(summarize70, /'Use this note'\)\) \{\s*return;/);
+
+console.log('✓ Summarize command target checks passed');

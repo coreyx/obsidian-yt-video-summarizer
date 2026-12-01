@@ -179,6 +179,33 @@ export function chooseSummaryTarget(
 }
 
 /**
+ * The notice shown when the summarizer won't write into an empty note because the note's `type` is its own.
+ * @param noteName - The note's basename.
+ * @param type - The note's `type`, as `chooseSummaryTarget()` returned it.
+ * @param types - The *Note type* and *Placeholder note type* values; only the non-blank ones are named as accepted.
+ */
+export function blockedSummaryTargetMessage(noteName: string, type: string, types: { noteType: string; placeholderType: string }): string {
+	const accepted = [types.placeholderType.trim(), types.noteType.trim()].filter(Boolean).map((value) => `"${value}"`);
+	const expected = accepted.length > 0 ? `, not ${accepted.join(' or ')}` : '';
+	return `"${noteName}" has the type "${type}"${expected}, so the summary wasn't written into it. Change its type, or summarize from another note.`;
+}
+
+/**
+ * The question asked before writing a summary into an empty note whose name isn't a new note's default.
+ * @param noteName - The note's basename.
+ * @param renames - Whether *Set note title from video* will rename the note.
+ * @returns The dialog's title and message.
+ */
+export function confirmSummaryTargetPrompt(noteName: string, renames: boolean): { title: string; message: string } {
+	return {
+		title: `Write the summary into "${noteName}"?`,
+		message: renames
+			? `"${noteName}" has no text yet. The summary is written into it, and it's renamed to the video's title.`
+			: `"${noteName}" has no text yet. The summary is written into it.`,
+	};
+}
+
+/**
  * Returns a vault path for `baseName` in `folderPath` that doesn't collide with an existing file, appending
  * " (1)", " (2)", ... as needed. `currentPath` counts as free, so renaming a note onto its own path is a no-op.
  * @param exists - Whether a file already exists at a vault path.
