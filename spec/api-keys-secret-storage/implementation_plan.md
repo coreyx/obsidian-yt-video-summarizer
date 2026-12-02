@@ -55,7 +55,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
   - `withoutKeys(settings)`: a deep copy for saving, with every provider's `apiKey` removed (except `not-needed`) and `youtubeApiKey` removed.
 
 #### [MODIFY] `src/services/settingsManager.ts`
-- [ ] **TASK-4:** Read keys from secret storage, and move plain keys there.
+- [x] **TASK-4:** Read keys from secret storage, and move plain keys there.
   - The manager reads `plugin.app.secretStorage`.
   - **After `loadSettings()` builds the settings:** for each provider with `apiKeySecret`, it reads the secret into `apiKey`, or `''` when it's missing. For each provider without one and with key material, it stores the key under a `secretIdFor()` name, sets `apiKeySecret`, and keeps `apiKey` in memory. The YouTube key gets the same treatment. When anything moved, it saves straight away. The legacy `geminiApiKey` path runs before this, so it's moved too.
   - **Without `app.secretStorage`** (should never happen given `minAppVersion`), it leaves the keys as they are and saves as before, with no data loss.

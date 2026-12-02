@@ -1,5 +1,5 @@
 import YouTubeSummarizerPlugin from "src/main";
-import { Notice } from "obsidian";
+import { Notice, SecretStorage } from "obsidian";
 import { ModelConfig, NoteTypeOverwrite, PluginSettings, ProviderConfig, StoredModel, StoredProvider, StoredSettings } from "src/types";
 import {
     DEFAULT_PROVIDERS,
@@ -40,6 +40,7 @@ import {
     RETIRED_OPENAI_MODELS,
 } from "src/defaults";
 import { normalizeOpenAIBaseUrl } from "src/services/lmStudio";
+import { NO_KEY_NEEDED, YOUTUBE_API_KEY_SECRET_BASE, isKeyMaterial, secretIdFor, withoutKeys } from "src/services/secrets";
 
 
 /** Manages plugin settings and provides methods to interact with them */
@@ -98,6 +99,8 @@ export class SettingsManager implements PluginSettings {
 
         // Check for any legacy or manually entered top-level API key
         const legacyKey = rawSettings.geminiApiKey || loaded.geminiApiKey || rawSettings.apiKey || loaded.apiKey;
+        // Saving drops keys from data.json, so every save during loading waits until the keys are in secret storage
+        let needsSave = false;
 
         if (Array.isArray(rawSettings.providers)) {
             // Settings are in new format with providers array
@@ -190,18 +193,30 @@ export class SettingsManager implements PluginSettings {
                 lmStudioUrl: rawSettings.lmStudioUrl ?? this.settings.lmStudioUrl,
             };
 
-            await this.saveData();
+            needsSave = true;
         }
 
         // An unedited copy of an earlier default prompt follows the current default; edited prompts are kept
         const upgradedPrompt = upgradeSavedPrompt(this.settings.customPrompt);
         if (upgradedPrompt !== this.settings.customPrompt) {
             this.settings.customPrompt = upgradedPrompt;
-            await this.saveData();
+            needsSave = true;
         }
 
-        const syncedBuiltIns = this.syncBuiltInProviders();
-        if (syncedBuiltIns) {
+        if (this.syncBuiltInProviders()) {
+            needsSave = true;
+        }
+
+        // Keys saved by earlier versions, or typed into data.json by hand, move to secret storage and leave data.json now
+        const hadKeyMaterial = isKeyMaterial(legacyKey) || isKeyMaterial(this.settings.youtubeApiKey)
+            || this.settings.providers.some(p => isKeyMaterial(p.apiKey));
+        this.moveKeysToSecretStorage();
+        if (this.secretStorage && hadKeyMaterial) {
+            needsSave = true;
+        }
+        this.resolveKeys();
+
+        if (needsSave) {
             await this.saveData();
         }
     }
@@ -222,7 +237,7 @@ export class SettingsManager implements PluginSettings {
             name: provider.name,
             type: provider.type,
             isBuiltIn: provider.isBuiltIn,
-            apiKey: provider.apiKey,
+            apiKey: this.keyFor(provider),
             apiKeySecret: provider.apiKeySecret,
             url: provider.url,
             models: provider.models.map(model => this.convertToModelConfig(model, provider))
@@ -423,6 +438,8 @@ export class SettingsManager implements PluginSettings {
         }
 
         provider.apiKeySecret = secretId;
+        // Hold the chosen secret's key in memory, so clearing the choice can't move an old key into a new secret
+        provider.apiKey = secretId ? (this.readSecret(secretId) ?? '') : (provider.apiKey === NO_KEY_NEEDED ? NO_KEY_NEEDED : '');
         await this.saveData();
     }
 
@@ -604,7 +621,12 @@ export class SettingsManager implements PluginSettings {
         this.saveData();
     }
 
+    /** The YouTube Data API key, read from secret storage each time so a changed secret is used at once */
     getYoutubeApiKey(): string {
+        const secretId = this.settings.youtubeApiKeySecret;
+        if (secretId) {
+            return this.readSecret(secretId) ?? '';
+        }
         return this.settings.youtubeApiKey ?? DEFAULT_YOUTUBE_API_KEY;
     }
 
@@ -757,14 +779,104 @@ export class SettingsManager implements PluginSettings {
     }
 
 
+    /**
+     * Writes the settings to data.json. With secret storage, any key not yet in it is moved there first and
+     * the saved copy leaves every key out, so data.json never holds one; without it, keys are saved as before.
+     */
     private async saveData(): Promise<void> {
         try {
+            const keysInStorage = this.moveKeysToSecretStorage() !== null;
             await this.plugin.saveData({
-                settings: this.settings
+                settings: keysInStorage ? withoutKeys(this.settings) : this.settings
             });
         } catch (error) {
             new Notice('Failed to save settings');
             console.error('Failed to save settings:', error);
+        }
+    }
+
+    /** Obsidian's secret storage, or undefined in an Obsidian too old to have it */
+    private get secretStorage(): SecretStorage | undefined {
+        return this.plugin.app?.secretStorage;
+    }
+
+    /** Reads a secret by id; null when it doesn't exist on this device or can't be read */
+    private readSecret(secretId: string): string | null {
+        try {
+            return this.secretStorage?.getSecret(secretId) ?? null;
+        } catch (error) {
+            console.error(`Failed to read the secret "${secretId}":`, error);
+            return null;
+        }
+    }
+
+    /** A provider's API key: its secret's value when it names one, otherwise what settings hold (`not-needed` or none) */
+    private keyFor(provider: StoredProvider): string {
+        if (provider.apiKeySecret) {
+            return this.readSecret(provider.apiKeySecret) ?? '';
+        }
+        return provider.apiKey ?? '';
+    }
+
+    /**
+     * Moves every plain key in the settings into secret storage: a provider's `apiKey` when it has no
+     * `apiKeySecret` yet, and the old `youtubeApiKey` when no YouTube secret is chosen. Each gets a new
+     * secret named by `secretIdFor()`, and the settings then name that secret. A provider or YouTube key
+     * that already names a secret keeps it, and its secret isn't changed.
+     * @returns Whether anything moved, or null when there is no secret storage and keys must stay in the settings.
+     */
+    private moveKeysToSecretStorage(): boolean | null {
+        const storage = this.secretStorage;
+        if (!storage) {
+            return null;
+        }
+
+        let moved = false;
+        const store = (base: string, key: string): string | null => {
+            const secretId = secretIdFor(base, id => this.readSecret(id), key);
+            try {
+                storage.setSecret(secretId, key);
+                return secretId;
+            } catch (error) {
+                // Only the id is logged; the key itself never is
+                console.error(`Failed to save the secret "${secretId}":`, error);
+                new Notice(`Couldn't save an API key to Obsidian's secret storage. Set it again in the YouTube Video Summarizer settings.`);
+                return null;
+            }
+        };
+
+        for (const provider of this.settings.providers) {
+            if (!provider.apiKeySecret && isKeyMaterial(provider.apiKey)) {
+                const secretId = store(provider.name, provider.apiKey);
+                if (secretId) {
+                    provider.apiKeySecret = secretId;
+                    moved = true;
+                }
+            }
+        }
+
+        const youtubeKey = this.settings.youtubeApiKey;
+        if (!this.settings.youtubeApiKeySecret && isKeyMaterial(youtubeKey)) {
+            const secretId = store(YOUTUBE_API_KEY_SECRET_BASE, youtubeKey);
+            if (secretId) {
+                this.settings.youtubeApiKeySecret = secretId;
+                moved = true;
+            }
+        }
+        if (this.settings.youtubeApiKeySecret) {
+            // The plain field is only read to move it; once a secret is chosen it must not be moved again
+            delete this.settings.youtubeApiKey;
+        }
+
+        return moved;
+    }
+
+    /** Fills each provider's in-memory `apiKey` from the secret it names, or empty when that secret isn't on this device */
+    private resolveKeys(): void {
+        for (const provider of this.settings.providers) {
+            if (provider.apiKeySecret) {
+                provider.apiKey = this.readSecret(provider.apiKeySecret) ?? '';
+            }
         }
     }
 
@@ -830,7 +942,7 @@ export class SettingsManager implements PluginSettings {
                 name: provider.name,
                 type: provider.type,
                 isBuiltIn: provider.isBuiltIn,
-                apiKey: provider.apiKey,
+                apiKey: this.keyFor(provider),
                 apiKeySecret: provider.apiKeySecret,
                 url: provider.url,
             }

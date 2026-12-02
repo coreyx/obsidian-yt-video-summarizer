@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { loadSource } from './helpers/loadSource.mjs';
-import { loadSettingsManager } from './helpers/settings.mjs';
+import { createFakeSecretStorage, loadSettingsManager } from './helpers/settings.mjs';
 
 const {
 	DEFAULT_PROMPT,
@@ -392,3 +392,159 @@ assert.strictEqual(inMemory.providers[0].apiKey, 'fake-openai-key');
 assert.strictEqual(inMemory.youtubeApiKey, 'fake-youtube-key');
 
 console.log('✓ Secret helpers passed');
+
+// Test 74: API keys move from data.json into secret storage, are read from it, and are never saved again
+console.log('Testing API keys in secret storage...');
+// Every key in these tests starts with "fake-", so a save holding any key is easy to find without printing it
+const holdsKey = (saved) => JSON.stringify(saved).includes('fake-');
+const provider = (name, type, extra = {}) => ({ name, type, isBuiltIn: false, models: [{ name: 'test-model', displayName: 'Test model' }], ...extra });
+
+// 74.1: A plain provider key and the YouTube key move to new secrets, and the saved data has neither
+{
+	const storage = createFakeSecretStorage();
+	const { manager, saves, lastSaved } = await loadSettingsManager({ settings: {
+		providers: [
+			provider('OpenAI', 'openai', { apiKey: 'fake-openai-key' }),
+			provider('LM Studio', 'openai', { apiKey: 'not-needed', url: 'http://localhost:1234/v1' }),
+			provider('Anthropic', 'anthropic', { apiKey: '' }),
+		],
+		selectedModelId: 'OpenAI:test-model',
+		youtubeApiKey: 'fake-youtube-key',
+	} }, { secretStorage: storage });
+	assert.deepStrictEqual(storage.setCalls.map(([id]) => id), ['yt-video-summarizer-openai', 'yt-video-summarizer-youtube-data-api']);
+	assert.strictEqual(storage.secrets.get('yt-video-summarizer-openai'), 'fake-openai-key');
+	assert.strictEqual(storage.secrets.get('yt-video-summarizer-youtube-data-api'), 'fake-youtube-key');
+	assert(saves.length > 0, 'the moved keys are saved straight away');
+	assert(!saves.some(holdsKey), 'no save holds a key');
+	const saved = lastSaved();
+	const savedOpenAI = saved.providers.find((p) => p.name === 'OpenAI');
+	assert.strictEqual(savedOpenAI.apiKeySecret, 'yt-video-summarizer-openai');
+	assert.strictEqual(Object.hasOwn(savedOpenAI, 'apiKey'), false);
+	assert.strictEqual(saved.youtubeApiKeySecret, 'yt-video-summarizer-youtube-data-api');
+	assert.strictEqual(Object.hasOwn(saved, 'youtubeApiKey'), false);
+	// LM Studio's placeholder and a blank key get no secret; the placeholder is still saved
+	const savedLMStudio = saved.providers.find((p) => p.name === 'LM Studio');
+	assert.strictEqual(savedLMStudio.apiKey, 'not-needed');
+	assert.strictEqual(savedLMStudio.apiKeySecret, undefined);
+	assert.strictEqual(saved.providers.find((p) => p.name === 'Anthropic').apiKeySecret, undefined);
+	// The keys are still there for use, read from secret storage
+	assert.strictEqual(manager.getSelectedModel().provider.apiKey, 'fake-openai-key');
+	assert.strictEqual(manager.getProviders().find((p) => p.name === 'LM Studio').apiKey, 'not-needed');
+	assert.strictEqual(manager.getYoutubeApiKey(), 'fake-youtube-key');
+}
+
+// 74.2: A legacy top-level Gemini key, in the old flat format and beside a providers list, moves too
+for (const savedData of [
+	{ geminiApiKey: 'fake-legacy-gemini-key' },
+	{ geminiApiKey: 'fake-legacy-gemini-key', settings: { providers: [provider('Gemini', 'gemini', { apiKey: '' })] } },
+]) {
+	const storage = createFakeSecretStorage();
+	const { manager, saves } = await loadSettingsManager(savedData, { secretStorage: storage });
+	assert.strictEqual(storage.secrets.get('yt-video-summarizer-gemini'), 'fake-legacy-gemini-key');
+	assert(saves.length > 0 && !saves.some(holdsKey));
+	assert.strictEqual(manager.getProviders().find((p) => p.name === 'Gemini').apiKey, 'fake-legacy-gemini-key');
+}
+
+// 74.3: A provider that already names a secret keeps it: nothing is written to secret storage
+{
+	const storage = createFakeSecretStorage({ 'shared-openai-key': 'fake-shared-key' });
+	const { manager, saves } = await loadSettingsManager({ settings: {
+		providers: [provider('OpenAI', 'openai', { apiKeySecret: 'shared-openai-key' })],
+		selectedModelId: 'OpenAI:test-model',
+	} }, { secretStorage: storage });
+	assert.strictEqual(storage.setCalls.length, 0);
+	assert.strictEqual(manager.getSelectedModel().provider.apiKey, 'fake-shared-key');
+	assert.strictEqual(manager.getSelectedModel().provider.apiKeySecret, 'shared-openai-key');
+	assert(!saves.some(holdsKey));
+	// A key left beside the secret's name in data.json is dropped from it, and the secret is left as it is
+	const stale = createFakeSecretStorage({ 'shared-openai-key': 'fake-shared-key' });
+	const withStaleKey = await loadSettingsManager({ settings: {
+		providers: [provider('OpenAI', 'openai', { apiKeySecret: 'shared-openai-key', apiKey: 'fake-stale-key' })],
+	} }, { secretStorage: stale });
+	assert.strictEqual(stale.setCalls.length, 0);
+	assert.strictEqual(stale.secrets.get('shared-openai-key'), 'fake-shared-key');
+	assert(withStaleKey.saves.length > 0 && !withStaleKey.saves.some(holdsKey));
+	assert.strictEqual(withStaleKey.manager.getProviders().find((p) => p.name === 'OpenAI').apiKey, 'fake-shared-key');
+}
+
+// 74.4: A name taken by a different value gets -2; one that already holds the same key is reused
+{
+	const taken = createFakeSecretStorage({ 'yt-video-summarizer-openai': 'fake-other-plugins-key' });
+	await loadSettingsManager({ settings: { providers: [provider('OpenAI', 'openai', { apiKey: 'fake-openai-key' })] } }, { secretStorage: taken });
+	assert.deepStrictEqual(taken.setCalls.map(([id]) => id), ['yt-video-summarizer-openai-2']);
+	assert.strictEqual(taken.secrets.get('yt-video-summarizer-openai'), 'fake-other-plugins-key');
+	const same = createFakeSecretStorage({ 'yt-video-summarizer-openai': 'fake-openai-key' });
+	const reused = await loadSettingsManager({ settings: { providers: [provider('OpenAI', 'openai', { apiKey: 'fake-openai-key' })] } }, { secretStorage: same });
+	assert.deepStrictEqual(same.listSecrets(), ['yt-video-summarizer-openai']);
+	assert.strictEqual(reused.lastSaved().providers.find((p) => p.name === 'OpenAI').apiKeySecret, 'yt-video-summarizer-openai');
+}
+
+// 74.5: A secret that isn't on this device gives an empty key, never a request with an old one
+{
+	const storage = createFakeSecretStorage();
+	const { manager } = await loadSettingsManager({ settings: {
+		providers: [provider('OpenAI', 'openai', { apiKeySecret: 'not-on-this-device' })],
+		selectedModelId: 'OpenAI:test-model',
+		youtubeApiKeySecret: 'youtube-not-on-this-device',
+	} }, { secretStorage: storage });
+	assert.strictEqual(manager.getSelectedModel().provider.apiKey, '');
+	assert.strictEqual(manager.getSelectedModel().provider.apiKeySecret, 'not-on-this-device');
+	assert.strictEqual(manager.getYoutubeApiKey(), '');
+	// Creating the secret later is picked up at once, without reloading
+	storage.secrets.set('not-on-this-device', 'fake-late-key');
+	storage.secrets.set('youtube-not-on-this-device', 'fake-late-youtube-key');
+	assert.strictEqual(manager.getSelectedModel().provider.apiKey, 'fake-late-key');
+	assert.strictEqual(manager.getYoutubeApiKey(), 'fake-late-youtube-key');
+}
+
+// 74.6: No save made by any setting change holds a key
+{
+	const storage = createFakeSecretStorage();
+	const { manager, saves } = await loadSettingsManager({ settings: {
+		providers: [provider('OpenAI', 'openai', { apiKey: 'fake-openai-key' }), provider('Anthropic', 'anthropic', { apiKey: '' })],
+		selectedModelId: 'OpenAI:test-model',
+		youtubeApiKey: 'fake-youtube-key',
+	} }, { secretStorage: storage });
+	await manager.updateActiveModel('Anthropic:test-model');
+	manager.updateCustomPrompt('A different prompt');
+	manager.updateMaxTokens(1234);
+	manager.updateProvider({ ...manager.getProviders().find((p) => p.name === 'OpenAI'), url: 'https://api.example.com/v1' }, 'OpenAI');
+	manager.addProvider({ name: 'Proxy', type: 'openai', isBuiltIn: false, apiKey: 'fake-proxy-key', url: 'https://proxy.example.com/v1' });
+	await manager.saveProviderKey('Anthropic', 'fake-anthropic-key');
+	await manager.syncLMStudioProvider('http://localhost:1234', [{ id: 'local-model', isLoaded: true }]);
+	await manager.updateProviderKeySecret('OpenAI', 'yt-video-summarizer-openai');
+	await manager.updateYoutubeApiKeySecret('yt-video-summarizer-youtube-data-api');
+	assert(saves.length >= 9);
+	assert(!saves.some(holdsKey), 'no save holds a key');
+	// Editing a provider keeps its secret, and keys typed through the older paths ended up in secrets
+	const providers = manager.getProviders();
+	assert.strictEqual(providers.find((p) => p.name === 'OpenAI').apiKey, 'fake-openai-key');
+	assert.strictEqual(providers.find((p) => p.name === 'Proxy').apiKey, 'fake-proxy-key');
+	assert.strictEqual(providers.find((p) => p.name === 'Anthropic').apiKey, 'fake-anthropic-key');
+	assert.strictEqual(providers.find((p) => p.name === 'LM Studio').apiKey, 'not-needed');
+	// Clearing a provider's secret leaves it without a key, and doesn't move its old key into a new secret
+	const setsBefore = storage.setCalls.length;
+	await manager.updateProviderKeySecret('OpenAI', '');
+	assert.strictEqual(storage.setCalls.length, setsBefore);
+	assert.strictEqual(manager.getProviders().find((p) => p.name === 'OpenAI').apiKey, '');
+	await manager.updateYoutubeApiKeySecret('');
+	assert.strictEqual(storage.setCalls.length, setsBefore);
+	assert.strictEqual(manager.getYoutubeApiKey(), '');
+}
+
+// 74.7: Without secret storage, keys stay where they are and nothing is lost
+{
+	const { manager, saves } = await loadSettingsManager({ settings: {
+		providers: [provider('OpenAI', 'openai', { apiKey: 'fake-openai-key' })],
+		selectedModelId: 'OpenAI:test-model',
+		youtubeApiKey: 'fake-youtube-key',
+	} });
+	assert.strictEqual(manager.getSelectedModel().provider.apiKey, 'fake-openai-key');
+	assert.strictEqual(manager.getYoutubeApiKey(), 'fake-youtube-key');
+	manager.updateCustomPrompt('Another prompt');
+	const saved = saves.at(-1).settings;
+	assert.strictEqual(saved.providers.find((p) => p.name === 'OpenAI').apiKey, 'fake-openai-key');
+	assert.strictEqual(saved.youtubeApiKey, 'fake-youtube-key');
+}
+
+console.log('✓ API keys in secret storage passed');
