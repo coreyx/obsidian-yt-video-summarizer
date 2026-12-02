@@ -1,4 +1,4 @@
-import { App, Modal, Setting } from 'obsidian';
+import { App, Modal, SecretComponent, Setting } from 'obsidian';
 import { ProviderConfig, ProviderType } from '../../types';
 
 import { SettingsEventHandlers } from '../handlers/SettingsEventHandlers';
@@ -6,7 +6,8 @@ import { SettingsEventHandlers } from '../handlers/SettingsEventHandlers';
 export class AddProviderModal extends Modal {
     private name = '';
     private type = 'openai';
-    private apiKey = '';
+    /** The id of the secret in Obsidian's secret storage that holds the new provider's API key */
+    private apiKeySecret = '';
     private url = '';
 
     constructor(
@@ -46,16 +47,13 @@ export class AddProviderModal extends Modal {
                     .onChange(value => this.type = value);
             });
 
-        // API Key
+        // API key: a secret in Obsidian's secret storage, so the key never enters the plugin's settings
         new Setting(contentEl)
-            .setName('API Key')
-            .setDesc('Enter API key')
-            .addText(text =>
-                text
-                    .setPlaceholder('Enter API key')
-                    .setValue(this.apiKey)
-                    .onChange(value => this.apiKey = value)
-            );
+            .setName('API key')
+            .setDesc('The secret that holds the API key. Choose one, or create one.')
+            .addComponent(el => new SecretComponent(this.app, el)
+                .setValue(this.apiKeySecret)
+                .onChange(secretId => this.apiKeySecret = secretId.trim()));
 
         // URL (Optional)
         new Setting(contentEl)
@@ -80,7 +78,8 @@ export class AddProviderModal extends Modal {
                                 name: this.name,
                                 type: this.type as ProviderType,
                                 isBuiltIn: false,
-                                apiKey: this.apiKey,
+                                apiKey: '',
+                                apiKeySecret: this.apiKeySecret || undefined,
                                 url: this.url || undefined,
                                 models: []
                             };

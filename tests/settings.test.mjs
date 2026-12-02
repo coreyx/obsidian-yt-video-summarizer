@@ -574,4 +574,18 @@ assert.doesNotMatch(componentsSource, /Show API key|setIcon\('eye'\)|\.setIcon\(
 	assert.strictEqual(storage.setCalls.length, 0);
 }
 
+// 75.2: The Add provider dialog picks a secret too, and the new provider is saved with it and without a key
+const addProviderSource = uiSource('src/ui/modals/AddProviderModal.ts');
+assert.match(addProviderSource, /addComponent\(el => new SecretComponent\(this\.app, el\)\s*\.setValue\(this\.apiKeySecret\)\s*\.onChange\(secretId => this\.apiKeySecret = secretId\.trim\(\)\)\)/);
+assert.match(addProviderSource, /apiKey: '',\s*apiKeySecret: this\.apiKeySecret \|\| undefined,/);
+assert.doesNotMatch(addProviderSource, /this\.apiKey\b|Enter API key/);
+{
+	const storage = createFakeSecretStorage({ 'proxy-key': 'fake-proxy-key' });
+	const { manager, lastSaved } = await loadSettingsManager(null, { secretStorage: storage });
+	manager.addProvider({ name: 'Proxy', type: 'openai', isBuiltIn: false, apiKey: '', apiKeySecret: 'proxy-key', url: 'https://proxy.example.com/v1', models: [] });
+	assert.strictEqual(lastSaved().providers.find((p) => p.name === 'Proxy').apiKeySecret, 'proxy-key');
+	assert.strictEqual(manager.getProviders().find((p) => p.name === 'Proxy').apiKey, 'fake-proxy-key');
+	assert(!JSON.stringify(lastSaved()).includes('fake-'));
+}
+
 console.log('✓ API key secret pickers passed');

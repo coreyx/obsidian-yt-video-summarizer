@@ -73,7 +73,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
   - `handleApiKeyChange()` becomes `handleApiKeySecretChange(providerName, id)` and calls `updateProviderKeySecret()`, then re-initializes the AI provider as a key change does now.
 
 #### [MODIFY] `src/ui/modals/AddProviderModal.ts`
-- [ ] **TASK-6:** The *Add provider* dialog's *API key* field becomes a `SecretComponent`, and the new provider is saved with `apiKeySecret`.
+- [x] **TASK-6:** The *Add provider* dialog's *API key* field becomes a `SecretComponent`, and the new provider is saved with `apiKeySecret`.
 
 #### [MODIFY] `src/ui/settings.ts`
 - [ ] **TASK-7:** *YouTube Data API key (optional)* becomes a `SecretComponent` bound to `youtubeApiKeySecret`. Leaving it empty still means no key.
