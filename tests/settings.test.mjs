@@ -336,3 +336,59 @@ assert.strictEqual(secretNameSettings.manager.getProviders().find((p) => p.name 
 await assert.rejects(() => secretNameSettings.manager.updateProviderKeySecret('No such provider', 'x'), /Provider not found/);
 
 console.log('✓ API key secret name settings passed');
+
+// Test 73: Secret helpers: which values are keys, the ids new secrets get, and the copy of settings that is saved
+console.log('Testing secret helpers...');
+const { isKeyMaterial, secretIdFor, withoutKeys } = await loadSource('src/services/secrets.ts');
+
+// 73.1: Real keys need a secret; blank values and LM Studio's placeholder don't
+assert.strictEqual(isKeyMaterial('sk-test-not-a-real-key'), true);
+assert.strictEqual(isKeyMaterial('  padded-key  '), true);
+for (const notAKey of ['', '   ', 'not-needed', ' not-needed ', undefined, null, 42]) {
+	assert.strictEqual(isKeyMaterial(notAKey), false, String(notAKey));
+}
+
+// 73.2: Ids are prefixed, lowercase, with dashes only
+const noSecrets = () => null;
+assert.strictEqual(secretIdFor('OpenAI', noSecrets, 'k'), 'yt-video-summarizer-openai');
+assert.strictEqual(secretIdFor('My Local LLM (v2)!', noSecrets, 'k'), 'yt-video-summarizer-my-local-llm-v2');
+assert.strictEqual(secretIdFor('Ünïcode ✓', noSecrets, 'k'), 'yt-video-summarizer-n-code');
+assert.strictEqual(secretIdFor('***', noSecrets, 'k'), 'yt-video-summarizer-api-key');
+for (const id of ['yt-video-summarizer-openai', 'yt-video-summarizer-my-local-llm-v2']) {
+	assert.match(id, /^[a-z0-9-]+$/);
+}
+
+// 73.3: An id that holds a different value is skipped; one holding the same value is reused
+const stored = new Map([
+	['yt-video-summarizer-openai', 'other-value'],
+	['yt-video-summarizer-openai-2', 'another-value'],
+	['yt-video-summarizer-gemini', 'same-value'],
+]);
+const readStored = (id) => stored.get(id) ?? null;
+assert.strictEqual(secretIdFor('OpenAI', readStored, 'new-value'), 'yt-video-summarizer-openai-3');
+assert.strictEqual(secretIdFor('OpenAI', readStored, 'another-value'), 'yt-video-summarizer-openai-2');
+assert.strictEqual(secretIdFor('Gemini', readStored, 'same-value'), 'yt-video-summarizer-gemini');
+
+// 73.4: The saved copy has no keys, keeps not-needed and the secret ids, and leaves the original alone
+const inMemory = {
+	providers: [
+		{ name: 'OpenAI', type: 'openai', isBuiltIn: true, apiKey: 'fake-openai-key', apiKeySecret: 'yt-video-summarizer-openai', models: [] },
+		{ name: 'LM Studio', type: 'openai', isBuiltIn: false, apiKey: 'not-needed', url: 'http://localhost:1234/v1', models: [] },
+		{ name: 'Gemini', type: 'gemini', isBuiltIn: true, apiKey: '', models: [] },
+	],
+	youtubeApiKey: 'fake-youtube-key',
+	youtubeApiKeySecret: 'yt-video-summarizer-youtube-data-api',
+	customPrompt: 'prompt',
+};
+const safe = withoutKeys(inMemory);
+assert.deepStrictEqual(safe.providers.map((p) => Object.hasOwn(p, 'apiKey')), [false, true, false]);
+assert.strictEqual(safe.providers[1].apiKey, 'not-needed');
+assert.strictEqual(safe.providers[0].apiKeySecret, 'yt-video-summarizer-openai');
+assert.strictEqual(safe.youtubeApiKeySecret, 'yt-video-summarizer-youtube-data-api');
+assert.strictEqual(Object.hasOwn(safe, 'youtubeApiKey'), false);
+assert.strictEqual(safe.customPrompt, 'prompt');
+assert.doesNotMatch(JSON.stringify(safe), /fake-/);
+assert.strictEqual(inMemory.providers[0].apiKey, 'fake-openai-key');
+assert.strictEqual(inMemory.youtubeApiKey, 'fake-youtube-key');
+
+console.log('✓ Secret helpers passed');

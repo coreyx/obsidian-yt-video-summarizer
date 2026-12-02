@@ -49,7 +49,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
 ### Settings storage and migration
 
 #### [NEW] `src/services/secrets.ts`
-- [ ] **TASK-3:** Pure helpers, testable without Obsidian:
+- [x] **TASK-3:** Pure helpers, testable without Obsidian:
   - `secretIdFor(base, taken, holdsSameValue)`: lowercases, turns any other characters into `-`, trims dashes, and prefixes `yt-video-summarizer-`. When the name is taken by a different value, it appends `-2`, `-3`…
   - `isKeyMaterial(value)`: true for a non-blank string other than `not-needed`.
   - `withoutKeys(settings)`: a deep copy for saving, with every provider's `apiKey` removed (except `not-needed`) and `youtubeApiKey` removed.
