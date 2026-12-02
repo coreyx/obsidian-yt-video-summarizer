@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+-   **Needs no API key switch**: a provider you add, and the *Add provider* dialog, have a switch for servers that don't check keys, such as Ollama, LocalAI or vLLM. With it on, requests go out without a key and the secret picker is hidden. LM Studio and providers set up with `not-needed` before show it on. Built-in providers don't have it. Without a key and with the switch off, the notice for a provider you added suggests the switch.
+
 ### Changed
 
 -   **Requires Obsidian 1.11.4 or later**, the first version with secret storage.
--   **API key fields are secret pickers**: each provider's *API key*, the *Add provider* dialog and *YouTube Data API key* choose a secret from Obsidian's secret storage, or create one, and the same secret can be shared with other plugins. The *Show API key* button is gone, since the key is never shown.
+-   **API key fields are secret pickers**: each provider's *API key*, the *Add provider* dialog and *YouTube Data API key* choose a secret from Obsidian's secret storage, or create one, and the same secret can be shared with other plugins. The *Show API key* button is gone, since the key is never shown. Editing a provider's name, type or URL never changes its key settings.
 -   **A provider whose secret isn't on this device** gets a notice naming the secret before any AI request, instead of a request without a key. *Tag with AI* runs the same check. When a secret's key changes, the next request uses the new key.
 
 ### Security

@@ -55,7 +55,7 @@ None at this time.
 ### Docs
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-4:**
+- [x] **TASK-4:**
   - **README:** describe the switch in *Where your API keys are stored* and in the custom provider steps, replacing the "secret holding any text" advice.
   - **CHANGELOG:** an `Added` entry under Unreleased, and the *Edit provider* fix folded into the secret-storage entries, since that change isn't released yet.
   - **DEVELOPMENT:** a point in Q27 and the test-table row.

@@ -79,7 +79,7 @@ API keys are kept in Obsidian's secret storage, not in the plugin's settings fil
 - **Choosing a key**: each *API key* field, and *YouTube Data API key*, is a secret picker. Choose an existing secret or create one. Other plugins that use secret storage can share the same secret.
 - **Keys from earlier versions** move on their own the first time this version loads. Each gets a secret named `yt-video-summarizer-<provider>` (for example `yt-video-summarizer-openai`), or `yt-video-summarizer-youtube-data-api` for the YouTube key, and `data.json` is saved without it straight away. If a name is already taken by a different key, `-2`, `-3`… is added.
 - **Each device has its own secrets.** Secret storage isn't part of the vault, so on another device (a phone, a second computer) set the key once in that device's Obsidian. Until you do, summarizing there shows *"<Provider>'s API key isn't set on this device. Create the secret "<name>"…"*, which names the secret to create. Or choose another secret in the plugin settings.
-- **Local servers without a key**: LM Studio needs no secret. For another server that doesn't check keys, create a secret holding any text, such as `not-needed`.
+- **Servers that need no key**: a provider you add has a **Needs no API key** switch above its *API key*. Turn it on for a local server that doesn't check keys, such as Ollama, LocalAI or vLLM: requests then go out without a key, and the secret picker is hidden. LM Studio, set up with **Detect & Connect**, has it on already. Built-in Gemini, OpenAI and Anthropic always need a key, so they don't have the switch.
 
 ### Managing AI Models
 
@@ -113,10 +113,10 @@ In addition to built-in frontier models (Google Gemini, OpenAI GPT, Anthropic Cl
 
 | Server / Service | Provider Type | Default Base URL | API Key | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **LM Studio** | `OpenAI` | `http://localhost:1234/v1` | `not-needed` (or left blank) | Use **Detect & Connect** button for 1-click setup |
-| **Ollama** | `OpenAI` | `http://localhost:11434/v1` | `not-needed` (or `ollama`) | Start Ollama and run `ollama serve` |
-| **LocalAI** | `OpenAI` | `http://localhost:8080/v1` | `not-needed` | Self-hosted OpenAI-compatible REST server |
-| **vLLM** | `OpenAI` | `http://localhost:8000/v1` | `not-needed` | High-throughput local LLM inference server |
+| **LM Studio** | `OpenAI` | `http://localhost:1234/v1` | None (**Needs no API key** is turned on for you) | Use **Detect & Connect** button for 1-click setup |
+| **Ollama** | `OpenAI` | `http://localhost:11434/v1` | None: turn on **Needs no API key** | Start Ollama and run `ollama serve` |
+| **LocalAI** | `OpenAI` | `http://localhost:8080/v1` | None: turn on **Needs no API key** | Self-hosted OpenAI-compatible REST server |
+| **vLLM** | `OpenAI` | `http://localhost:8000/v1` | None: turn on **Needs no API key** | High-throughput local LLM inference server |
 | **OpenRouter** | `OpenAI` | `https://openrouter.ai/api/v1` | Your OpenRouter API key | Multi-model cloud gateway ([Get key](https://openrouter.ai/settings/keys)) |
 | **Grok (xAI)** | `OpenAI` | `https://api.x.ai/v1` | Your xAI API key | xAI Grok platform ([Get key](https://console.x.ai/)) |
 | **Groq** | `OpenAI` | `https://api.groq.com/openai/v1` | Your Groq API key | Ultra-low-latency LPU inference |
@@ -131,7 +131,8 @@ In addition to built-in frontier models (Google Gemini, OpenAI GPT, Anthropic Cl
    - **Provider Type**: Select **`OpenAI`**.
    - **Base URL**: Enter your server's base URL (e.g. `http://localhost:11434/v1`).
      *(Note: The plugin automatically normalizes URLs and appends `/v1` if you omit it).*
-   - **API key**: Choose or create the secret that holds your service's API key. For a local server without authentication, create a secret holding any text, such as `not-needed`.
+   - **Needs no API key**: Turn it on for a local server without authentication. The *API key* picker is then hidden.
+   - **API key**: Otherwise, choose or create the secret that holds your service's API key.
 4. Click **Save Provider**.
 5. Inside the newly created provider accordion, click **Add Model**:
    - **Model Name**: The technical model identifier expected by your server (e.g. `llama3.2`, `mistral`, `qwen2.5-coder-7b-instruct`).
