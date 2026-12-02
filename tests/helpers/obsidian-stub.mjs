@@ -107,6 +107,7 @@ export class PluginSettingTab {
 	}
 }
 export class Setting {}
+export class SecretComponent {}
 export class ButtonComponent {}
 export class Editor {}
 export class MarkdownView {}

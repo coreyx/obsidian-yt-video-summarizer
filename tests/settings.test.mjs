@@ -510,17 +510,15 @@ for (const savedData of [
 	manager.updateMaxTokens(1234);
 	manager.updateProvider({ ...manager.getProviders().find((p) => p.name === 'OpenAI'), url: 'https://api.example.com/v1' }, 'OpenAI');
 	manager.addProvider({ name: 'Proxy', type: 'openai', isBuiltIn: false, apiKey: 'fake-proxy-key', url: 'https://proxy.example.com/v1' });
-	await manager.saveProviderKey('Anthropic', 'fake-anthropic-key');
 	await manager.syncLMStudioProvider('http://localhost:1234', [{ id: 'local-model', isLoaded: true }]);
 	await manager.updateProviderKeySecret('OpenAI', 'yt-video-summarizer-openai');
 	await manager.updateYoutubeApiKeySecret('yt-video-summarizer-youtube-data-api');
-	assert(saves.length >= 9);
+	assert(saves.length >= 8);
 	assert(!saves.some(holdsKey), 'no save holds a key');
 	// Editing a provider keeps its secret, and keys typed through the older paths ended up in secrets
 	const providers = manager.getProviders();
 	assert.strictEqual(providers.find((p) => p.name === 'OpenAI').apiKey, 'fake-openai-key');
 	assert.strictEqual(providers.find((p) => p.name === 'Proxy').apiKey, 'fake-proxy-key');
-	assert.strictEqual(providers.find((p) => p.name === 'Anthropic').apiKey, 'fake-anthropic-key');
 	assert.strictEqual(providers.find((p) => p.name === 'LM Studio').apiKey, 'not-needed');
 	// Clearing a provider's secret leaves it without a key, and doesn't move its old key into a new secret
 	const setsBefore = storage.setCalls.length;
@@ -548,3 +546,32 @@ for (const savedData of [
 }
 
 console.log('✓ API keys in secret storage passed');
+
+// Test 75: The API key fields are secret pickers bound to the secret settings
+console.log('Testing the API key secret pickers...');
+const uiSource = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+// 75.1: A provider's API key setting picks a secret, shows no key, and has no show-key button
+const componentsSource = uiSource('src/ui/components/SettingsUIComponents.ts');
+const apiKeySetting = componentsSource.slice(componentsSource.indexOf('createApiKeySetting(container'), componentsSource.indexOf('addModelToAccordion('));
+assert.match(apiKeySetting, /addComponent\(el => new SecretComponent\(this\.app, el\)\s*\.setValue\(provider\.apiKeySecret \?\? ''\)\s*\.onChange\(async \(secretId\) => \{\s*await handlers\.handleApiKeySecretChange\(provider\.name, secretId\);/);
+assert.doesNotMatch(apiKeySetting, /provider\.apiKey\b|addText|password/);
+assert.doesNotMatch(componentsSource, /Show API key|setIcon\('eye'\)|\.setIcon\('eye/);
+
+// The handler saves the chosen secret and rebuilds the AI client, so the next request uses that key
+{
+	const { SettingsEventHandlers } = await loadSource('src/ui/handlers/SettingsEventHandlers.ts');
+	const storage = createFakeSecretStorage({ 'chosen-openai-key': 'fake-chosen-key' });
+	const { manager, lastSaved } = await loadSettingsManager({ settings: {
+		providers: [{ name: 'OpenAI', type: 'openai', isBuiltIn: true, models: [] }],
+	} }, { secretStorage: storage });
+	let rebuilds = 0;
+	const handlers = new SettingsEventHandlers({ settings: manager, initializeServices: async () => { rebuilds++; } }, {});
+	await handlers.handleApiKeySecretChange('OpenAI', ' chosen-openai-key ');
+	assert.strictEqual(lastSaved().providers.find((p) => p.name === 'OpenAI').apiKeySecret, 'chosen-openai-key');
+	assert.strictEqual(manager.getProviders().find((p) => p.name === 'OpenAI').apiKey, 'fake-chosen-key');
+	assert.strictEqual(rebuilds, 1);
+	assert.strictEqual(storage.setCalls.length, 0);
+}
+
+console.log('✓ API key secret pickers passed');

@@ -149,9 +149,6 @@ export interface PluginSettings {
 	/** Updates the temperature setting */
 	updateTemperature(temperature: number): void;
 
-	/** Saves the API key for a provider without validation */
-	saveProviderKey(providerName: string, key: string): Promise<void>;
-
 	/** Points a provider at the secret that holds its API key, and saves the setting */
 	updateProviderKeySecret(providerName: string, secretId: string): Promise<void>;
 

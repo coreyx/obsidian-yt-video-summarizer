@@ -1,4 +1,4 @@
-import { App, Setting, setIcon } from 'obsidian';
+import { App, SecretComponent, Setting, setIcon } from 'obsidian';
 import { ModelConfig, ProviderConfig } from '../../types';
 
 import { SettingsEventHandlers } from '../handlers/SettingsEventHandlers';
@@ -98,20 +98,19 @@ export class SettingsUIComponents {
         return tab;
     }
 
+    /**
+     * The provider's API key setting: a picker for the secret in Obsidian's secret storage that holds the key.
+     * The key itself is never shown or kept in the plugin's settings, and one secret can serve several plugins.
+     */
     createApiKeySetting(container: HTMLElement, provider: ProviderConfig, handlers: SettingsEventHandlers): Setting {
         return new Setting(container)
-            .setName('API Key')
-            .setDesc(`Enter your ${provider.name} API key`)
-            .addText(text => {
-                text
-                    .setPlaceholder('Enter API key')
-                    .setValue(provider.apiKey || '')
-                    .onChange(async (value) => {
-                        await handlers.handleApiKeyChange(provider.name, value);
-                    });
-                text.inputEl.type = 'password';
-                return text;
-            });
+            .setName('API key')
+            .setDesc(`The secret that holds your ${provider.name} API key. Choose one, or create one.`)
+            .addComponent(el => new SecretComponent(this.app, el)
+                .setValue(provider.apiKeySecret ?? '')
+                .onChange(async (secretId) => {
+                    await handlers.handleApiKeySecretChange(provider.name, secretId);
+                }));
     }
 
     // New methods for dynamic UI updates
@@ -230,23 +229,7 @@ export class SettingsUIComponents {
         });
 
         // Add API Key Setting
-        const apiKeySetting = this.createApiKeySetting(content, provider, handlers);
-
-        // Add visibility toggle button
-        apiKeySetting.addExtraButton(button => {
-            button
-                .setIcon('eye')
-                .setTooltip('Show API key')
-                .onClick(() => {
-                    const input = apiKeySetting.controlEl.querySelector('input');
-                    if (input) {
-                        const isPassword = input.type === 'password';
-                        input.type = isPassword ? 'text' : 'password';
-                        button.setIcon(isPassword ? 'eye-off' : 'eye');
-                        button.setTooltip(isPassword ? 'Hide API key' : 'Show API key');
-                    }
-                });
-        });
+        this.createApiKeySetting(content, provider, handlers);
 
         // Add Models section
         const modelsSection = content.createDiv();

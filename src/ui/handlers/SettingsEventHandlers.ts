@@ -162,15 +162,18 @@ export class SettingsEventHandlers {
     }
 
     /**
-     * Handles API key change for a provider and saves it immediately.
+     * Saves the secret a provider's API key is read from, and rebuilds the AI client so the next request
+     * uses that secret's key.
      * @param providerName - The name of the provider
-     * @param apiKey - The new API key value
+     * @param secretId - The id of the chosen secret, or empty when none is chosen
      */
-    async handleApiKeyChange(providerName: string, apiKey: string): Promise<void> {
+    async handleApiKeySecretChange(providerName: string, secretId: string): Promise<void> {
         try {
-            await this.plugin.settings.saveProviderKey(providerName, apiKey);
+            await this.plugin.settings.updateProviderKeySecret(providerName, secretId.trim());
+            await this.plugin.initializeServices();
         } catch (error) {
-            console.error('Failed to save API key:', error);
+            console.error('Failed to save the API key secret:', error);
+            new Notice(`Failed to save the API key secret: ${error.message}`);
         }
     }
 

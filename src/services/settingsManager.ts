@@ -419,17 +419,6 @@ export class SettingsManager implements PluginSettings {
         await this.saveData();
     }
 
-    /** Saves the API key for a provider without validation */
-    async saveProviderKey(providerName: string, key: string): Promise<void> {
-        const provider = this.settings.providers.find(p => p.name === providerName);
-        if (!provider) {
-            throw new Error('Provider not found');
-        }
-
-        provider.apiKey = key;
-        await this.saveData();
-    }
-
     /** Points a provider at the secret that holds its API key, and saves the setting */
     async updateProviderKeySecret(providerName: string, secretId: string): Promise<void> {
         const provider = this.settings.providers.find(p => p.name === providerName);

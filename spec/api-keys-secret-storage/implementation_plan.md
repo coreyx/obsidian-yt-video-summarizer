@@ -67,7 +67,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
 ### Settings UI
 
 #### [MODIFY] `src/ui/components/SettingsUIComponents.ts`, `src/ui/handlers/SettingsEventHandlers.ts`
-- [ ] **TASK-5:** The provider *API key* setting:
+- [x] **TASK-5:** The provider *API key* setting:
   - uses `Setting.addComponent((el) => new SecretComponent(app, el).setValue(provider.apiKeySecret ?? '').onChange(...))`, with the description *"The secret that holds your <provider> API key. Choose one, or create one."*;
   - drops the eye button;
   - `handleApiKeyChange()` becomes `handleApiKeySecretChange(providerName, id)` and calls `updateProviderKeySecret()`, then re-initializes the AI provider as a key change does now.

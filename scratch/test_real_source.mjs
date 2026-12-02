@@ -179,6 +179,7 @@ try {
 		['src/services/settingsManager.ts', 'updateProviderKeySecret'],
 		['src/services/settingsManager.ts', 'getYoutubeApiKey'],
 		['src/services/settingsManager.ts', 'saveData'],
+		['src/ui/handlers/SettingsEventHandlers.ts', 'handleApiKeySecretChange'],
 		['src/utils/mediaExtendedOptions.ts', 'defaultMediaExtendedRunOptions'],
 		['src/utils/mediaExtendedOptions.ts', 'resolveCompanionNoteOptions'],
 		['src/utils/mediaExtendedPlugin.ts', 'resolveMediaExtendedPluginStatus'],
