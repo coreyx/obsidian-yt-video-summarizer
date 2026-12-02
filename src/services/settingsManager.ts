@@ -125,6 +125,7 @@ export class SettingsManager implements PluginSettings {
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
                 extractYouTubeDataApiTags: rawSettings.extractYouTubeDataApiTags ?? this.settings.extractYouTubeDataApiTags,
                 youtubeApiKey: rawSettings.youtubeApiKey ?? this.settings.youtubeApiKey,
+                youtubeApiKeySecret: rawSettings.youtubeApiKeySecret ?? this.settings.youtubeApiKeySecret,
                 createMediaExtendedNotes: rawSettings.createMediaExtendedNotes ?? this.settings.createMediaExtendedNotes,
                 mediaExtendedFolder: rawSettings.mediaExtendedFolder ?? this.settings.mediaExtendedFolder,
                 mediaExtendedIncludeDescription: rawSettings.mediaExtendedIncludeDescription ?? this.settings.mediaExtendedIncludeDescription,
@@ -177,6 +178,7 @@ export class SettingsManager implements PluginSettings {
                 dumpTranscriptInSummary: rawSettings.dumpTranscriptInSummary ?? this.settings.dumpTranscriptInSummary,
                 extractYouTubeDataApiTags: rawSettings.extractYouTubeDataApiTags ?? this.settings.extractYouTubeDataApiTags,
                 youtubeApiKey: rawSettings.youtubeApiKey ?? this.settings.youtubeApiKey,
+                youtubeApiKeySecret: rawSettings.youtubeApiKeySecret ?? this.settings.youtubeApiKeySecret,
                 createMediaExtendedNotes: rawSettings.createMediaExtendedNotes ?? this.settings.createMediaExtendedNotes,
                 mediaExtendedFolder: rawSettings.mediaExtendedFolder ?? this.settings.mediaExtendedFolder,
                 mediaExtendedIncludeDescription: rawSettings.mediaExtendedIncludeDescription ?? this.settings.mediaExtendedIncludeDescription,
@@ -221,6 +223,7 @@ export class SettingsManager implements PluginSettings {
             type: provider.type,
             isBuiltIn: provider.isBuiltIn,
             apiKey: provider.apiKey,
+            apiKeySecret: provider.apiKeySecret,
             url: provider.url,
             models: provider.models.map(model => this.convertToModelConfig(model, provider))
         }));
@@ -412,6 +415,17 @@ export class SettingsManager implements PluginSettings {
         await this.saveData();
     }
 
+    /** Points a provider at the secret that holds its API key, and saves the setting */
+    async updateProviderKeySecret(providerName: string, secretId: string): Promise<void> {
+        const provider = this.settings.providers.find(p => p.name === providerName);
+        if (!provider) {
+            throw new Error('Provider not found');
+        }
+
+        provider.apiKeySecret = secretId;
+        await this.saveData();
+    }
+
     getAddTopicsAsTags(): boolean {
         return this.settings.addTopicsAsTags ?? DEFAULT_ADD_TOPICS_AS_TAGS;
     }
@@ -597,6 +611,17 @@ export class SettingsManager implements PluginSettings {
     updateYoutubeApiKey(value: string): void {
         this.settings.youtubeApiKey = value;
         this.saveData();
+    }
+
+    /** The id of the secret holding the YouTube Data API key; empty when none is chosen */
+    getYoutubeApiKeySecret(): string {
+        return this.settings.youtubeApiKeySecret ?? '';
+    }
+
+    /** Chooses the secret that holds the YouTube Data API key (empty for none), and saves the setting */
+    async updateYoutubeApiKeySecret(secretId: string): Promise<void> {
+        this.settings.youtubeApiKeySecret = secretId;
+        await this.saveData();
     }
 
     getCreateMediaExtendedNotes(): boolean {
@@ -806,6 +831,7 @@ export class SettingsManager implements PluginSettings {
                 type: provider.type,
                 isBuiltIn: provider.isBuiltIn,
                 apiKey: provider.apiKey,
+                apiKeySecret: provider.apiKeySecret,
                 url: provider.url,
             }
         };

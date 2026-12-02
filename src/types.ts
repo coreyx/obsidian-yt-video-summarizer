@@ -11,7 +11,13 @@ interface BaseProvider {
 	name: string;
 	type: ProviderType;
 	isBuiltIn: boolean;
+	/**
+	 * The provider's API key, read from Obsidian's secret storage (`apiKeySecret`) whenever settings are read.
+	 * Never saved to data.json, except the literal `not-needed` that local servers such as LM Studio use.
+	 */
 	apiKey: string;
+	/** The id of the secret in Obsidian's secret storage that holds this provider's API key */
+	apiKeySecret?: string;
 	url?: string;
 }
 /** Configuration for an AI provider */
@@ -68,7 +74,10 @@ export interface StoredSettings {
 	linkTechnicalTerms?: boolean;
 	dumpTranscriptInSummary?: boolean;
 	extractYouTubeDataApiTags?: boolean;
+	/** A YouTube Data API key saved by earlier versions; only read, to move it into secret storage */
 	youtubeApiKey?: string;
+	/** The id of the secret in Obsidian's secret storage that holds the YouTube Data API key */
+	youtubeApiKeySecret?: string;
 	createMediaExtendedNotes?: boolean;
 	mediaExtendedFolder?: string;
 	mediaExtendedIncludeDescription?: boolean;
@@ -143,6 +152,9 @@ export interface PluginSettings {
 	/** Saves the API key for a provider without validation */
 	saveProviderKey(providerName: string, key: string): Promise<void>;
 
+	/** Points a provider at the secret that holds its API key, and saves the setting */
+	updateProviderKeySecret(providerName: string, secretId: string): Promise<void>;
+
 	getAddTopicsAsTags(): boolean;
 	updateAddTopicsAsTags(value: boolean): void;
 
@@ -196,6 +208,11 @@ export interface PluginSettings {
 
 	getYoutubeApiKey(): string;
 	updateYoutubeApiKey(value: string): void;
+
+	/** The id of the secret holding the YouTube Data API key; empty when none is chosen */
+	getYoutubeApiKeySecret(): string;
+	/** Chooses the secret that holds the YouTube Data API key (empty for none), and saves the setting */
+	updateYoutubeApiKeySecret(secretId: string): Promise<void>;
 
 	getCreateMediaExtendedNotes(): boolean;
 	updateCreateMediaExtendedNotes(value: boolean): void;

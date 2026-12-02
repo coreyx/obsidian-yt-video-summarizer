@@ -41,7 +41,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
 - [x] **TASK-1:** Pin the `obsidian` dev dependency to `1.11.4` (it's `latest`, resolved to an older version in the lock file), so the compiler rejects any API newer than the plugin's minimum. Set `minAppVersion` to `1.11.4` in `manifest.json`. `versions.json` gets the new pair when the release runs `version-bump.mjs`. Fix any type errors the newer typings show.
 
 #### [MODIFY] `src/types.ts`
-- [ ] **TASK-2:** Settings types:
+- [x] **TASK-2:** Settings types:
   - `StoredProvider` gets `apiKeySecret?: string`, the name of the secret holding its key. `apiKey` stays on the in-memory provider objects, documented as resolved from secret storage and never saved, except for the literal `not-needed`.
   - The plugin settings get `youtubeApiKeySecret?: string`. `youtubeApiKey` stays only as a field read from older `data.json` files.
   - `PluginSettings` gets `getYoutubeApiKeySecret()` / `updateYoutubeApiKeySecret(id)` and `updateProviderKeySecret(providerName, id)`, replacing `updateYoutubeApiKey()` and `saveProviderKey()`.

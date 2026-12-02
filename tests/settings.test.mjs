@@ -321,3 +321,18 @@ assert.strictEqual(settingNames[settingNames.indexOf('Note type') + 1], 'Placeho
 assert.match(settingsTabSource, /setValue\(this\.settings\.getPlaceholderNoteType\(\)\)[\s\S]{0,120}updatePlaceholderNoteType\(value\.trim\(\)\)/);
 
 console.log('✓ Placeholder note type setting passed');
+
+// Test 72: Secret names for API keys: a provider's apiKeySecret and the YouTube key's secret load, change and save
+console.log('Testing API key secret name settings...');
+assert.strictEqual((await loadSettingsManager(null)).manager.getYoutubeApiKeySecret(), '');
+const secretNameSettings = await loadSettingsManager({ settings: { youtubeApiKeySecret: 'shared-youtube-key' } });
+assert.strictEqual(secretNameSettings.manager.getYoutubeApiKeySecret(), 'shared-youtube-key');
+await secretNameSettings.manager.updateYoutubeApiKeySecret('');
+assert.strictEqual(secretNameSettings.manager.getYoutubeApiKeySecret(), '');
+assert.strictEqual(secretNameSettings.lastSaved().youtubeApiKeySecret, '');
+await secretNameSettings.manager.updateProviderKeySecret('OpenAI', 'my-openai-key');
+assert.strictEqual(secretNameSettings.lastSaved().providers.find((p) => p.name === 'OpenAI').apiKeySecret, 'my-openai-key');
+assert.strictEqual(secretNameSettings.manager.getProviders().find((p) => p.name === 'OpenAI').apiKeySecret, 'my-openai-key');
+await assert.rejects(() => secretNameSettings.manager.updateProviderKeySecret('No such provider', 'x'), /Provider not found/);
+
+console.log('✓ API key secret name settings passed');
