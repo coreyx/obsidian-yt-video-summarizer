@@ -78,7 +78,7 @@ API keys are kept in Obsidian's secret storage, not in the plugin's settings fil
 
 - **Choosing a key**: each *API key* field, and *YouTube Data API key*, is a secret picker. Choose an existing secret or create one. Other plugins that use secret storage can share the same secret.
 - **Keys from earlier versions** move on their own the first time this version loads. Each gets a secret named `yt-video-summarizer-<provider>` (for example `yt-video-summarizer-openai`), or `yt-video-summarizer-youtube-data-api` for the YouTube key, and `data.json` is saved without it straight away. If a name is already taken by a different key, `-2`, `-3`… is added.
-- **Each device has its own secrets.** Secret storage isn't part of the vault, so on another device (a phone, a second computer) create the secret once in that device's Obsidian, with the same name the settings show. Until then, summarizing there shows *"<Provider>'s API key isn't set on this device"*.
+- **Each device has its own secrets.** Secret storage isn't part of the vault, so on another device (a phone, a second computer) set the key once in that device's Obsidian. Until you do, summarizing there shows *"<Provider>'s API key isn't set on this device. Create the secret "<name>"…"*, which names the secret to create. Or choose another secret in the plugin settings.
 - **Local servers without a key**: LM Studio needs no secret. For another server that doesn't check keys, create a secret holding any text, such as `not-needed`.
 
 ### Managing AI Models
