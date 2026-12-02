@@ -620,11 +620,24 @@ console.log('Testing the API key check before AI requests...');
 	assert.deepStrictEqual(notices.map((n) => n.message), [`Claude's API key isn't set on this device. Create the secret "not-on-this-device" or choose another in the plugin settings.`]);
 	assert.strictEqual(missing.requests, 0);
 
-	// 76.2: No secret and no key: the existing message
+	// 76.2: No secret and no key: a built-in provider keeps the existing message; one you added is pointed at the switch too
 	resetNotices();
-	const none = await pluginWith(aiProvider('Claude', { apiKey: '' }), createFakeSecretStorage(), null);
+	const none = await pluginWith(aiProvider('Anthropic', { apiKey: '', isBuiltIn: true }), createFakeSecretStorage(), null);
 	assert.strictEqual(none.ensureAIReady(), false);
-	assert.deepStrictEqual(notices.map((n) => n.message), ['Claude API key is missing. Please set it in the plugin settings.']);
+	assert.deepStrictEqual(notices.map((n) => n.message), ['Anthropic API key is missing. Please set it in the plugin settings.']);
+	resetNotices();
+	const added = await pluginWith(aiProvider('Local server', { apiKey: '', url: 'http://127.0.0.1:11434/v1' }), createFakeSecretStorage(), null);
+	assert.strictEqual(added.ensureAIReady(), false);
+	assert.deepStrictEqual(notices.map((n) => n.message), ["Local server API key is missing. Choose its secret in the plugin settings, or turn on Needs no API key if the server doesn't check keys."]);
+	assert.strictEqual(added.requests, 0);
+
+	// 76.2b: With Needs no API key on, the check passes with no notice and the client keeps the placeholder
+	resetNotices();
+	const keyless = await pluginWith(aiProvider('Local server', { apiKey: 'not-needed', url: 'http://127.0.0.1:11434/v1' }), createFakeSecretStorage(), 'not-needed');
+	const keylessClient = keyless.provider;
+	assert.strictEqual(keyless.ensureAIReady(), true);
+	assert.strictEqual(keyless.provider, keylessClient);
+	assert.strictEqual(notices.length, 0);
 
 	// 76.3: The same key the client was built with: the client is kept
 	resetNotices();

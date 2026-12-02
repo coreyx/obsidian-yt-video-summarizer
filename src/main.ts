@@ -735,7 +735,10 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			const secretId = selectedModel.provider.apiKeySecret;
 			new Notice(secretId
 				? `${selectedModel.provider.name}'s API key isn't set on this device. Create the secret "${secretId}" or choose another in the plugin settings.`
-				: `${selectedModel.provider.name} API key is missing. Please set it in the plugin settings.`);
+				: selectedModel.provider.isBuiltIn
+					? `${selectedModel.provider.name} API key is missing. Please set it in the plugin settings.`
+					// A provider the user added may be a local server that checks no keys
+					: `${selectedModel.provider.name} API key is missing. Choose its secret in the plugin settings, or turn on Needs no API key if the server doesn't check keys.`);
 			return false;
 		}
 		if (!this.provider) {

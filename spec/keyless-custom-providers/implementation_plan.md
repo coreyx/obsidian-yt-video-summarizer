@@ -50,7 +50,7 @@ None at this time.
 ### Using it
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-3:** Requests need no code change: `not-needed` is already a non-empty key, so `ensureAIReady()` passes. The message for a missing key changes for providers that aren't built-in. It becomes *"<Provider> API key is missing. Choose its secret in the plugin settings, or turn on Needs no API key if the server doesn't check keys."* Built-in providers keep the current message, and the *"isn't set on this device"* notice is unchanged.
+- [x] **TASK-3:** Requests need no code change: `not-needed` is already a non-empty key, so `ensureAIReady()` passes. The message for a missing key changes for providers that aren't built-in. It becomes *"<Provider> API key is missing. Choose its secret in the plugin settings, or turn on Needs no API key if the server doesn't check keys."* Built-in providers keep the current message, and the *"isn't set on this device"* notice is unchanged.
 
 ### Docs
 
