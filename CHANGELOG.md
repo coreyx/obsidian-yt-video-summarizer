@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [2.0.0] - 2026-12-02
+
 ### Added
 
 -   **Needs no API key switch**: a provider you add, and the *Add provider* dialog, have a switch for servers that don't check keys, such as Ollama, LocalAI or vLLM. With it on, requests go out without a key and the secret picker is hidden. LM Studio and providers set up with `not-needed` before show it on. Built-in providers don't have it. Without a key and with the switch off, the notice for a provider you added suggests the switch.

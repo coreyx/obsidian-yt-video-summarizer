@@ -1,5 +1,40 @@
 # Release Notes - YouTube Video Summarizer
 
+## v2.0.0
+
+### Highlights
+
+YouTube Video Summarizer v2.0.0 keeps your API keys out of your vault:
+
+* 🔐 **API Keys in Obsidian's Secret Storage**: Keys are no longer saved in the plugin's `data.json`, so syncing or committing `.obsidian` never copies them. Keys you've already saved move there on their own.
+* 🗝️ **Secret Pickers**: Each *API key* field, and *YouTube Data API key*, chooses or creates a secret, which other plugins can share.
+* 🖥️ **Needs No API Key**: Providers you add have a switch for local servers that don't check keys, such as Ollama, LocalAI or vLLM.
+* ⚠️ **Requires Obsidian 1.11.4 or Later**: The first version with secret storage.
+
+### What's Changed in v2.0.0
+
+#### 🔐 API Keys in Obsidian's Secret Storage
+* The first time this version loads, each key in `data.json` moves to a secret named `yt-video-summarizer-<provider>` (for example `yt-video-summarizer-openai`), or `yt-video-summarizer-youtube-data-api` for the YouTube key. `data.json` is saved without the keys straight away. Nothing is needed from you.
+* Secret storage belongs to each device, not to the vault. On another device, set each key once. Until you do, summarizing there shows a notice naming the secret to create.
+* A provider whose secret isn't on the device stops with that notice before any request, instead of sending one without a key. *Tag with AI* checks the same way.
+* When a secret's key changes, here or in another plugin that shares it, the next request uses the new key.
+
+#### 🗝️ Secret Pickers
+* Each provider's *API key*, the *Add provider* dialog and *YouTube Data API key* are now Obsidian's secret pickers. Choose an existing secret, or create one.
+* The key is never shown, so the *Show API key* button is gone.
+* Editing a provider's name, type or URL never changes its key settings.
+
+#### 🖥️ Needs No API Key
+* Providers you add, and the *Add provider* dialog, have a **Needs no API key** switch. With it on, requests go out without a key and the key picker is hidden.
+* LM Studio, set up with **Detect & Connect**, and providers set up with `not-needed` before, have it on already.
+* Built-in Gemini, OpenAI and Anthropic always need a key, so they don't have the switch.
+* With the switch off and no key, a provider you added stops with a notice that suggests the switch.
+
+#### ⚠️ Requires Obsidian 1.11.4 or Later
+* Obsidian versions before 1.11.4 have no secret storage, so they stay on v1.26.0 of the plugin.
+
+---
+
 ## v1.26.0
 
 ### Highlights
