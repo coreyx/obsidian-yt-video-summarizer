@@ -554,7 +554,7 @@ const uiSource = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 
 // 75.1: A provider's API key setting picks a secret, shows no key, and has no show-key button
 const componentsSource = uiSource('src/ui/components/SettingsUIComponents.ts');
 const apiKeySetting = componentsSource.slice(componentsSource.indexOf('createApiKeySetting(container'), componentsSource.indexOf('addModelToAccordion('));
-assert.match(apiKeySetting, /addComponent\(el => new SecretComponent\(this\.app, el\)\s*\.setValue\(provider\.apiKeySecret \?\? ''\)\s*\.onChange\(async \(secretId\) => \{\s*await handlers\.handleApiKeySecretChange\(provider\.name, secretId\);/);
+assert.match(apiKeySetting, /addComponent\(el => picker = new SecretComponent\(this\.app, el\)\s*\.setValue\(provider\.apiKeySecret \?\? ''\)\s*\.onChange\(async \(secretId\) => \{\s*await handlers\.handleApiKeySecretChange\(provider\.name, secretId\);/);
 assert.doesNotMatch(apiKeySetting, /provider\.apiKey\b|addText|password/);
 assert.doesNotMatch(componentsSource, /Show API key|setIcon\('eye'\)|\.setIcon\('eye/);
 
@@ -577,7 +577,7 @@ assert.doesNotMatch(componentsSource, /Show API key|setIcon\('eye'\)|\.setIcon\(
 // 75.2: The Add provider dialog picks a secret too, and the new provider is saved with it and without a key
 const addProviderSource = uiSource('src/ui/modals/AddProviderModal.ts');
 assert.match(addProviderSource, /addComponent\(el => new SecretComponent\(this\.app, el\)\s*\.setValue\(this\.apiKeySecret\)\s*\.onChange\(secretId => this\.apiKeySecret = secretId\.trim\(\)\)\)/);
-assert.match(addProviderSource, /apiKey: '',\s*apiKeySecret: this\.apiKeySecret \|\| undefined,/);
+assert.match(addProviderSource, /apiKey: this\.needsNoKey \? NO_KEY_NEEDED : '',\s*apiKeySecret: this\.needsNoKey \? undefined : \(this\.apiKeySecret \|\| undefined\),/);
 assert.doesNotMatch(addProviderSource, /this\.apiKey\b|Enter API key/);
 {
 	const storage = createFakeSecretStorage({ 'proxy-key': 'fake-proxy-key' });
@@ -696,5 +696,33 @@ console.log('Testing the Needs no API key switch...');
 	await manager.updateProviderNeedsNoKey('Local server', true);
 	manager.updateProvider({ ...staleConfig, apiKey: '', apiKeySecret: 'local-server-key', name: 'Local server' }, 'Local server');
 	assert.strictEqual(needsNoKey(manager.getProviders().find((p) => p.name === 'Local server')), true);
+}
+
+const { needsNoKey: needsNoKeyAgain } = await loadSource('src/services/secrets.ts');
+// 77.4: The switch is offered only for providers you added, sits above the picker, and hides it while on
+{
+	const keySettings = componentsSource.slice(componentsSource.indexOf('createKeySettings(container'), componentsSource.indexOf('addModelToAccordion('));
+	assert.match(keySettings, /const keyless = needsNoKey\(provider\);/);
+	assert.match(keySettings, /if \(!provider\.isBuiltIn\) \{\s*new Setting\(container\)\s*\.setName\('Needs no API key'\)/);
+	assert.match(keySettings, /\.setValue\(keyless\)\s*\.onChange\(async \(value\) => \{\s*apiKey\?\.setting\.settingEl\.toggle\(!value\);\s*\/\/[^\n]*\n\s*apiKey\?\.picker\.setValue\(''\);\s*await handlers\.handleNeedsNoKeyChange\(provider\.name, value\);/);
+	assert.match(keySettings, /apiKey = this\.createApiKeySetting\(container, provider, handlers\);\s*apiKey\.setting\.settingEl\.toggle\(!keyless\);/);
+	assert.match(componentsSource, /this\.createKeySettings\(content, provider, handlers\);/);
+	// The Add provider dialog has the same switch above its picker
+	const switchAt = addProviderSource.indexOf(".setName('Needs no API key')");
+	assert(switchAt > 0 && switchAt < addProviderSource.indexOf(".setName('API key')"));
+	assert.match(addProviderSource, /this\.needsNoKey = value;\s*apiKeySetting\.settingEl\.toggle\(!value\);/);
+	// The handler saves the switch and rebuilds the AI client
+	const { SettingsEventHandlers } = await loadSource('src/ui/handlers/SettingsEventHandlers.ts');
+	const { manager, lastSaved } = await loadSettingsManager({ settings: {
+		providers: [{ name: 'Local', type: 'openai', isBuiltIn: false, url: 'http://127.0.0.1:11434/v1', models: [] }],
+	} }, { secretStorage: createFakeSecretStorage() });
+	let rebuilds = 0;
+	const handlers = new SettingsEventHandlers({ settings: manager, initializeServices: async () => { rebuilds++; } }, {});
+	await handlers.handleNeedsNoKeyChange('Local', true);
+	assert.strictEqual(lastSaved().providers.find((p) => p.name === 'Local').apiKey, 'not-needed');
+	assert.strictEqual(rebuilds, 1);
+	// A provider added with the switch on is saved as needing no key
+	manager.addProvider({ name: 'Other local', type: 'openai', isBuiltIn: false, apiKey: 'not-needed', url: 'http://127.0.0.1:8080/v1', models: [] });
+	assert.strictEqual(needsNoKeyAgain(manager.getProviders().find((p) => p.name === 'Other local')), true);
 }
 console.log('✓ Needs no API key switch passed');

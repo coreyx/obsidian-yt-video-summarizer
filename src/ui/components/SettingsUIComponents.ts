@@ -1,5 +1,6 @@
 import { App, SecretComponent, Setting, setIcon } from 'obsidian';
 import { ModelConfig, ProviderConfig } from '../../types';
+import { needsNoKey } from '../../services/secrets';
 
 import { SettingsEventHandlers } from '../handlers/SettingsEventHandlers';
 
@@ -101,16 +102,44 @@ export class SettingsUIComponents {
     /**
      * The provider's API key setting: a picker for the secret in Obsidian's secret storage that holds the key.
      * The key itself is never shown or kept in the plugin's settings, and one secret can serve several plugins.
+     * @returns The setting, and the picker so its value can be cleared when the Needs no API key switch drops the secret.
      */
-    createApiKeySetting(container: HTMLElement, provider: ProviderConfig, handlers: SettingsEventHandlers): Setting {
-        return new Setting(container)
+    createApiKeySetting(container: HTMLElement, provider: ProviderConfig, handlers: SettingsEventHandlers): { setting: Setting; picker: SecretComponent } {
+        let picker!: SecretComponent;
+        const setting = new Setting(container)
             .setName('API key')
             .setDesc(`The secret that holds your ${provider.name} API key. Choose one, or create one.`)
-            .addComponent(el => new SecretComponent(this.app, el)
+            .addComponent(el => picker = new SecretComponent(this.app, el)
                 .setValue(provider.apiKeySecret ?? '')
                 .onChange(async (secretId) => {
                     await handlers.handleApiKeySecretChange(provider.name, secretId);
                 }));
+        return { setting, picker };
+    }
+
+    /**
+     * A provider's key settings: for a provider the user added, a Needs no API key switch, which hides the
+     * secret picker while it's on (local servers often don't check keys); then the picker itself. Built-in
+     * providers only get the picker, because their servers always need a key.
+     */
+    createKeySettings(container: HTMLElement, provider: ProviderConfig, handlers: SettingsEventHandlers): void {
+        const keyless = needsNoKey(provider);
+        let apiKey: { setting: Setting; picker: SecretComponent } | null = null;
+        if (!provider.isBuiltIn) {
+            new Setting(container)
+                .setName('Needs no API key')
+                .setDesc('Turn on for a server that doesn\'t check keys, such as a local one.')
+                .addToggle(toggle => toggle
+                    .setValue(keyless)
+                    .onChange(async (value) => {
+                        apiKey?.setting.settingEl.toggle(!value);
+                        // Turning it on drops the chosen secret, so the picker starts empty when it's turned off again
+                        apiKey?.picker.setValue('');
+                        await handlers.handleNeedsNoKeyChange(provider.name, value);
+                    }));
+        }
+        apiKey = this.createApiKeySetting(container, provider, handlers);
+        apiKey.setting.settingEl.toggle(!keyless);
     }
 
     // New methods for dynamic UI updates
@@ -228,8 +257,8 @@ export class SettingsUIComponents {
             handlers.handleProviderDeleteClick(provider);
         });
 
-        // Add API Key Setting
-        this.createApiKeySetting(content, provider, handlers);
+        // Add the key settings: the Needs no API key switch (added providers only) and the secret picker
+        this.createKeySettings(content, provider, handlers);
 
         // Add Models section
         const modelsSection = content.createDiv();

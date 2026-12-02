@@ -42,7 +42,7 @@ None at this time.
 ### Settings UI
 
 #### [MODIFY] `src/ui/components/SettingsUIComponents.ts`, `src/ui/handlers/SettingsEventHandlers.ts`, `src/ui/modals/AddProviderModal.ts`
-- [ ] **TASK-2:** The switch:
+- [x] **TASK-2:** The switch:
   - **Provider accordion**, for providers that aren't built-in: a **Needs no API key** toggle above *API key*, with the description *"Turn on for a server that doesn't check keys, such as a local one."* While it's on, the *API key* picker is hidden.
   - **Handler:** new `handleNeedsNoKeyChange(providerName, value)` calls `updateProviderNeedsNoKey()` and rebuilds the AI client, like `handleApiKeySecretChange()`.
   - **Add provider dialog:** the same toggle above the secret picker, which it hides while on. The new provider is saved with `apiKey: 'not-needed'` and no secret when it's on.

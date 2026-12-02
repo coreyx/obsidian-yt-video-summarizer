@@ -183,6 +183,7 @@ try {
 		['src/services/settingsManager.ts', 'updateProviderNeedsNoKey'],
 		['src/services/settingsManager.ts', 'updateProvider'],
 		['src/ui/handlers/SettingsEventHandlers.ts', 'handleApiKeySecretChange'],
+		['src/ui/handlers/SettingsEventHandlers.ts', 'handleNeedsNoKeyChange'],
 		['src/main.ts', 'ensureAIReady'],
 		['src/main.ts', 'syncAIProviderKey'],
 		['src/utils/mediaExtendedOptions.ts', 'defaultMediaExtendedRunOptions'],

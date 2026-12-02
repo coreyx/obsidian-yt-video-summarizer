@@ -1,5 +1,6 @@
 import { App, Modal, SecretComponent, Setting } from 'obsidian';
 import { ProviderConfig, ProviderType } from '../../types';
+import { NO_KEY_NEEDED } from '../../services/secrets';
 
 import { SettingsEventHandlers } from '../handlers/SettingsEventHandlers';
 
@@ -8,6 +9,8 @@ export class AddProviderModal extends Modal {
     private type = 'openai';
     /** The id of the secret in Obsidian's secret storage that holds the new provider's API key */
     private apiKeySecret = '';
+    /** The Needs no API key switch: the server doesn't check keys, so no secret is needed */
+    private needsNoKey = false;
     private url = '';
 
     constructor(
@@ -47,8 +50,19 @@ export class AddProviderModal extends Modal {
                     .onChange(value => this.type = value);
             });
 
-        // API key: a secret in Obsidian's secret storage, so the key never enters the plugin's settings
+        // Needs no API key: for local servers that don't check keys; hides the secret picker while on
         new Setting(contentEl)
+            .setName('Needs no API key')
+            .setDesc('Turn on for a server that doesn\'t check keys, such as a local one.')
+            .addToggle(toggle => toggle
+                .setValue(this.needsNoKey)
+                .onChange(value => {
+                    this.needsNoKey = value;
+                    apiKeySetting.settingEl.toggle(!value);
+                }));
+
+        // API key: a secret in Obsidian's secret storage, so the key never enters the plugin's settings
+        const apiKeySetting = new Setting(contentEl)
             .setName('API key')
             .setDesc('The secret that holds the API key. Choose one, or create one.')
             .addComponent(el => new SecretComponent(this.app, el)
@@ -78,8 +92,8 @@ export class AddProviderModal extends Modal {
                                 name: this.name,
                                 type: this.type as ProviderType,
                                 isBuiltIn: false,
-                                apiKey: '',
-                                apiKeySecret: this.apiKeySecret || undefined,
+                                apiKey: this.needsNoKey ? NO_KEY_NEEDED : '',
+                                apiKeySecret: this.needsNoKey ? undefined : (this.apiKeySecret || undefined),
                                 url: this.url || undefined,
                                 models: []
                             };

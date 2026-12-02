@@ -177,6 +177,22 @@ export class SettingsEventHandlers {
         }
     }
 
+    /**
+     * Turns a provider's Needs no API key switch on or off, and rebuilds the AI client so the next request
+     * goes out without a key, or stops until a secret is chosen.
+     * @param providerName - The name of the provider
+     * @param needsNoKey - Whether the provider's server needs no key
+     */
+    async handleNeedsNoKeyChange(providerName: string, needsNoKey: boolean): Promise<void> {
+        try {
+            await this.plugin.settings.updateProviderNeedsNoKey(providerName, needsNoKey);
+            await this.plugin.initializeServices();
+        } catch (error) {
+            console.error('Failed to save the Needs no API key setting:', error);
+            new Notice(`Failed to save the Needs no API key setting: ${error.message}`);
+        }
+    }
+
     async handleDetectLMStudio(customUrl?: string): Promise<boolean> {
         const success = await this.plugin.detectAndConnectLMStudio(customUrl);
         if (success) {
