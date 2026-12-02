@@ -51,7 +51,7 @@ Generate AI-powered summaries of YouTube videos directly in Obsidian using Gemin
 
 ## Requirements
 
--   Obsidian v0.15.0+
+-   Obsidian v1.11.4+ (the first version with secret storage, where the plugin keeps API keys)
 -   API key for one of the supported LLM providers:
     -   Gemini API key ([Get one here](https://aistudio.google.com/app/apikey))
     -   OpenAI API key ([Get one here](https://platform.openai.com/api-keys))
@@ -67,10 +67,19 @@ To start using the YouTube Video Summarizer plugin, you need to:
 
 1. Navigate to the plugin settings by clicking on the Settings icon in Obsidian and finding "YouTube Video Summarizer" in the Community plugins section.
 2. In the "AI Providers" tab, select an AI provider (Gemini, OpenAI, Anthropic, etc.) by expanding its section.
-3. Enter your API key for the selected provider.
+3. Under **API key**, choose the secret that holds your key for the selected provider, or create one. See [Where your API keys are stored](#where-your-api-keys-are-stored).
 4. Choose an active model from the dropdown at the top of the settings page.
 
 Once these steps are completed, the plugin is ready to generate summaries of YouTube videos.
+
+### Where your API keys are stored
+
+API keys are kept in Obsidian's secret storage, not in the plugin's settings file (`.obsidian/plugins/yt-video-summarizer/data.json`). So syncing or committing your vault's `.obsidian` folder never copies a key.
+
+- **Choosing a key**: each *API key* field, and *YouTube Data API key*, is a secret picker. Choose an existing secret or create one. Other plugins that use secret storage can share the same secret.
+- **Keys from earlier versions** move on their own the first time this version loads. Each gets a secret named `yt-video-summarizer-<provider>` (for example `yt-video-summarizer-openai`), or `yt-video-summarizer-youtube-data-api` for the YouTube key, and `data.json` is saved without it straight away. If a name is already taken by a different key, `-2`, `-3`… is added.
+- **Each device has its own secrets.** Secret storage isn't part of the vault, so on another device (a phone, a second computer) create the secret once in that device's Obsidian, with the same name the settings show. Until then, summarizing there shows *"<Provider>'s API key isn't set on this device"*.
+- **Local servers without a key**: LM Studio needs no secret. For another server that doesn't check keys, create a secret holding any text, such as `not-needed`.
 
 ### Managing AI Models
 
@@ -122,7 +131,7 @@ In addition to built-in frontier models (Google Gemini, OpenAI GPT, Anthropic Cl
    - **Provider Type**: Select **`OpenAI`**.
    - **Base URL**: Enter your server's base URL (e.g. `http://localhost:11434/v1`).
      *(Note: The plugin automatically normalizes URLs and appends `/v1` if you omit it).*
-   - **API Key**: Enter your service API key. If running a local server without authentication, you can leave it blank or enter `not-needed`.
+   - **API key**: Choose or create the secret that holds your service's API key. For a local server without authentication, create a secret holding any text, such as `not-needed`.
 4. Click **Save Provider**.
 5. Inside the newly created provider accordion, click **Add Model**:
    - **Model Name**: The technical model identifier expected by your server (e.g. `llama3.2`, `mistral`, `qwen2.5-coder-7b-instruct`).
@@ -233,7 +242,7 @@ Everything about the optional [Media Extended](https://github.com/aidenlx/media-
 
 **Discover Playlist from Creator**: Automatically discovers if the video belongs to a creator playlist (via URL parameters, video description links, or YouTube Data API channel lookup) and records playlist metadata (`playlist_title`, `playlist_url`, `playlist_id`, `playlist_index`, `playlist_count`) in the YAML frontmatter and note body. Enabled by default.
 
-**YouTube Data API Key (Optional)**: Optional Google Cloud YouTube Data API v3 key. When omitted, tags are extracted automatically from YouTube player metadata with no key required.
+**YouTube Data API Key (Optional)**: The secret that holds an optional Google Cloud YouTube Data API v3 key (see [Where your API keys are stored](#where-your-api-keys-are-stored)). When none is chosen, tags are extracted automatically from YouTube player metadata with no key required.
 
 ### Maintenance
 

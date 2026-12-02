@@ -91,7 +91,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
 ### Docs
 
 #### [MODIFY] `README.md`, `CHANGELOG.md`, `DEVELOPMENT.md`
-- [ ] **TASK-9:** README:
+- [x] **TASK-9:** README:
   - provider setup and the YouTube key explain secrets;
   - a short *Where your API keys are stored* section covers the one-time move and setting a key on each device;
   - the minimum Obsidian version is stated.

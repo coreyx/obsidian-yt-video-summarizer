@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+-   **Requires Obsidian 1.11.4 or later**, the first version with secret storage.
+-   **API key fields are secret pickers**: each provider's *API key*, the *Add provider* dialog and *YouTube Data API key* choose a secret from Obsidian's secret storage, or create one, and the same secret can be shared with other plugins. The *Show API key* button is gone, since the key is never shown.
+-   **A provider whose secret isn't on this device** gets a notice naming the secret before any AI request, instead of a request without a key. *Tag with AI* runs the same check. When a secret's key changes, the next request uses the new key.
+
+### Security
+
+-   **API keys are no longer stored in `data.json`.** Keys saved by earlier versions move to secret storage the first time this version loads, as `yt-video-summarizer-<provider>` and `yt-video-summarizer-youtube-data-api`, and `data.json` is saved without them straight away. Secret storage isn't part of the vault, so syncing or committing `.obsidian` no longer copies keys. Set each key once on every device you use.
+
 ---
 
 ## [1.26.0] - 2026-12-01
