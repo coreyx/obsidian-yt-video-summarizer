@@ -588,4 +588,10 @@ assert.doesNotMatch(addProviderSource, /this\.apiKey\b|Enter API key/);
 	assert(!JSON.stringify(lastSaved()).includes('fake-'));
 }
 
+// 75.3: The YouTube Data API key setting picks a secret; leaving it empty still means no key
+const settingsTabText = uiSource('src/ui/settings.ts');
+assert.match(settingsTabText, /\.setName\('YouTube Data API key \(optional\)'\)[\s\S]{0,400}addComponent\(el => new SecretComponent\(this\.app, el\)\s*\.setValue\(this\.settings\.getYoutubeApiKeySecret\(\)\)\s*\.onChange\(async \(secretId\) => \{\s*await this\.settings\.updateYoutubeApiKeySecret\(secretId\.trim\(\)\);/);
+assert.doesNotMatch(settingsTabText, /updateYoutubeApiKey\(|AIzaSy/);
+assert.strictEqual((await loadSettingsManager(null, { secretStorage: createFakeSecretStorage() })).manager.getYoutubeApiKey(), '');
+
 console.log('✓ API key secret pickers passed');

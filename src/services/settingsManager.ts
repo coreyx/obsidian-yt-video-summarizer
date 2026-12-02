@@ -619,11 +619,6 @@ export class SettingsManager implements PluginSettings {
         return this.settings.youtubeApiKey ?? DEFAULT_YOUTUBE_API_KEY;
     }
 
-    updateYoutubeApiKey(value: string): void {
-        this.settings.youtubeApiKey = value;
-        this.saveData();
-    }
-
     /** The id of the secret holding the YouTube Data API key; empty when none is chosen */
     getYoutubeApiKeySecret(): string {
         return this.settings.youtubeApiKeySecret ?? '';

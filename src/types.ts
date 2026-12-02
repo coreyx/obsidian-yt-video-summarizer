@@ -203,8 +203,8 @@ export interface PluginSettings {
 	getExtractYouTubeDataApiTags(): boolean;
 	updateExtractYouTubeDataApiTags(value: boolean): void;
 
+	/** The YouTube Data API key, read from the chosen secret; empty when there is none */
 	getYoutubeApiKey(): string;
-	updateYoutubeApiKey(value: string): void;
 
 	/** The id of the secret holding the YouTube Data API key; empty when none is chosen */
 	getYoutubeApiKeySecret(): string;

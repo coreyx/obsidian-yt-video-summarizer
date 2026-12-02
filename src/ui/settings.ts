@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { App, PluginSettingTab, SecretComponent, Setting } from 'obsidian';
 import { ModelConfig, NoteTypeOverwrite, PluginSettings } from '../types';
 import { SettingsEventHandlers, UICallbacks } from './handlers/SettingsEventHandlers';
 
@@ -718,18 +718,15 @@ export class SettingsTab extends PluginSettingTab {
                     })
             );
 
-        // YouTube Data API key (optional)
+        // YouTube Data API key (optional): a secret in Obsidian's secret storage, never kept in the plugin's settings
         new Setting(containerEl)
             .setName('YouTube Data API key (optional)')
-            .setDesc('Optional Google Cloud YouTube Data API v3 key. If omitted, tags are extracted automatically from YouTube player metadata with no key required.')
-            .addText(text =>
-                text
-                    .setPlaceholder('AIzaSy...')
-                    .setValue(this.settings.getYoutubeApiKey())
-                    .onChange(async (value) => {
-                        await this.settings.updateYoutubeApiKey(value.trim());
-                    })
-            );
+            .setDesc('The secret that holds a Google Cloud YouTube Data API v3 key. Choose one, or create one. Without one, tags are extracted automatically from YouTube player metadata with no key required.')
+            .addComponent(el => new SecretComponent(this.app, el)
+                .setValue(this.settings.getYoutubeApiKeySecret())
+                .onChange(async (secretId) => {
+                    await this.settings.updateYoutubeApiKeySecret(secretId.trim());
+                }));
     }
 
     /** Maintenance tab: batch tools for existing notes and the last batch report */
