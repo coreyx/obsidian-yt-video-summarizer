@@ -38,7 +38,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
 ### Types and the Obsidian API
 
 #### [MODIFY] `package.json`, `package-lock.json`, `manifest.json`
-- [ ] **TASK-1:** Pin the `obsidian` dev dependency to `1.11.4` (it's `latest`, resolved to an older version in the lock file), so the compiler rejects any API newer than the plugin's minimum. Set `minAppVersion` to `1.11.4` in `manifest.json`. `versions.json` gets the new pair when the release runs `version-bump.mjs`. Fix any type errors the newer typings show.
+- [x] **TASK-1:** Pin the `obsidian` dev dependency to `1.11.4` (it's `latest`, resolved to an older version in the lock file), so the compiler rejects any API newer than the plugin's minimum. Set `minAppVersion` to `1.11.4` in `manifest.json`. `versions.json` gets the new pair when the release runs `version-bump.mjs`. Fix any type errors the newer typings show.
 
 #### [MODIFY] `src/types.ts`
 - [ ] **TASK-2:** Settings types:
