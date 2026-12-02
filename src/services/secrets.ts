@@ -24,6 +24,16 @@ export function isKeyMaterial(value: unknown): value is string {
 }
 
 /**
+ * Whether a provider runs without an API key: its *Needs no API key* switch is on. The switch is stored as
+ * the `not-needed` placeholder with no secret chosen, the form LM Studio has always been saved in.
+ * @param provider - A provider's key settings.
+ * @returns True when requests should go out with the placeholder instead of a key.
+ */
+export function needsNoKey(provider: { apiKey?: string; apiKeySecret?: string }): boolean {
+    return !provider.apiKeySecret && provider.apiKey === NO_KEY_NEEDED;
+}
+
+/**
  * Picks the id for a new secret that will hold `value`: `yt-video-summarizer-<base>`, made valid for
  * Obsidian's secret storage (lowercase letters, digits and dashes). When that id already holds a different
  * value, perhaps a key another plugin saved, it tries `-2`, `-3`… instead of overwriting it. An id that

@@ -309,8 +309,12 @@ export class SettingsManager implements PluginSettings {
             throw new Error('Provider not found');
         }
 
+        // Key settings change only through the secret picker and the Needs no API key switch. The config given
+        // here can be older than those (the Edit provider dialog keeps the one the settings tab was drawn with).
         const updatedProvider: StoredProvider = {
             ...provider,
+            apiKey: storedProvider.apiKey,
+            apiKeySecret: storedProvider.apiKeySecret,
             models: storedProvider.models
         };
 
@@ -617,6 +621,22 @@ export class SettingsManager implements PluginSettings {
             return this.readSecret(secretId) ?? '';
         }
         return this.settings.youtubeApiKey ?? DEFAULT_YOUTUBE_API_KEY;
+    }
+
+    /**
+     * Turns a provider's Needs no API key switch on or off, and saves the setting. On, requests go out with
+     * the `not-needed` placeholder and any chosen secret is dropped; off, the provider has no key until a
+     * secret is chosen.
+     */
+    async updateProviderNeedsNoKey(providerName: string, needsNoKey: boolean): Promise<void> {
+        const provider = this.settings.providers.find(p => p.name === providerName);
+        if (!provider) {
+            throw new Error('Provider not found');
+        }
+
+        delete provider.apiKeySecret;
+        provider.apiKey = needsNoKey ? NO_KEY_NEEDED : '';
+        await this.saveData();
     }
 
     /** The id of the secret holding the YouTube Data API key; empty when none is chosen */

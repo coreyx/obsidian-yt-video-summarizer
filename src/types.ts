@@ -152,6 +152,9 @@ export interface PluginSettings {
 	/** Points a provider at the secret that holds its API key, and saves the setting */
 	updateProviderKeySecret(providerName: string, secretId: string): Promise<void>;
 
+	/** Turns a provider's Needs no API key switch on (no key, no secret) or off (choose a secret), and saves the setting */
+	updateProviderNeedsNoKey(providerName: string, needsNoKey: boolean): Promise<void>;
+
 	getAddTopicsAsTags(): boolean;
 	updateAddTopicsAsTags(value: boolean): void;
 

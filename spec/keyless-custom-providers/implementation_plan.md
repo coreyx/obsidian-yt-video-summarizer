@@ -34,7 +34,7 @@ None at this time.
 ### Settings
 
 #### [MODIFY] `src/services/secrets.ts`, `src/types.ts`, `src/services/settingsManager.ts`
-- [ ] **TASK-1:** Store and read the switch:
+- [x] **TASK-1:** Store and read the switch:
   - `needsNoKey(provider)` in `secrets.ts`: true when the provider has no `apiKeySecret` and its `apiKey` is `not-needed`.
   - New `updateProviderNeedsNoKey(providerName, needsNoKey)` on `PluginSettings` and `SettingsManager`. On: `apiKey = 'not-needed'` and `apiKeySecret` removed. Off: `apiKey = ''`. Then it saves.
   - `updateProvider()` keeps the stored provider's `apiKey` and `apiKeySecret` instead of taking them from the config it's given (the *Edit provider* fix).

@@ -652,3 +652,49 @@ console.log('Testing the API key check before AI requests...');
 	resetNotices();
 }
 console.log('✓ API key check before AI requests passed');
+
+// Test 77: The Needs no API key switch for providers you add, and editing a provider keeps its key settings
+console.log('Testing the Needs no API key switch...');
+{
+	const { needsNoKey } = await loadSource('src/services/secrets.ts');
+	// 77.1: The switch is the not-needed placeholder with no secret chosen
+	assert.strictEqual(needsNoKey({ apiKey: 'not-needed' }), true);
+	for (const keySettings of [{ apiKey: 'fake-real-key' }, { apiKey: '' }, {}, { apiKey: 'not-needed', apiKeySecret: 'some-secret' }, { apiKey: ' not-needed ' }]) {
+		assert.strictEqual(needsNoKey(keySettings), false, JSON.stringify(keySettings));
+	}
+
+	// 77.2: Turning it on saves not-needed and drops the secret; turning it off leaves no key; no save holds a key
+	const storage = createFakeSecretStorage({ 'local-server-key': 'fake-local-key' });
+	const local = { name: 'Local', type: 'openai', isBuiltIn: false, url: 'http://127.0.0.1:11434/v1', apiKeySecret: 'local-server-key', models: [{ name: 'local-model', displayName: 'Local model' }] };
+	const { manager, saves, lastSaved } = await loadSettingsManager({ settings: { providers: [local], selectedModelId: 'Local:local-model' } }, { secretStorage: storage });
+	const localNow = () => manager.getProviders().find((p) => p.name === 'Local');
+	const localSaved = () => lastSaved().providers.find((p) => p.name === 'Local');
+	await manager.updateProviderNeedsNoKey('Local', true);
+	assert.strictEqual(localSaved().apiKey, 'not-needed');
+	assert.strictEqual(Object.hasOwn(localSaved(), 'apiKeySecret'), false);
+	assert.strictEqual(localNow().apiKey, 'not-needed');
+	assert.strictEqual(needsNoKey(localNow()), true);
+	await manager.updateProviderNeedsNoKey('Local', false);
+	assert.strictEqual(Object.hasOwn(localSaved(), 'apiKey'), false);
+	assert.strictEqual(localNow().apiKey, '');
+	assert.strictEqual(needsNoKey(localNow()), false);
+	assert(!saves.some((saved) => JSON.stringify(saved).includes('fake-')));
+	assert.strictEqual(storage.setCalls.length, 0, 'the switch never writes a secret');
+	await assert.rejects(() => manager.updateProviderNeedsNoKey('No such provider', true), /Provider not found/);
+
+	// 77.3: Editing a provider with a config captured before its secret changed keeps the current secret
+	await manager.updateProviderKeySecret('Local', 'local-server-key');
+	const staleConfig = { ...localNow(), apiKey: 'not-needed', apiKeySecret: undefined };
+	await manager.updateProviderKeySecret('Local', 'local-server-key');
+	manager.updateProvider({ ...staleConfig, name: 'Local server', url: 'http://127.0.0.1:8080/v1' }, 'Local');
+	const edited = lastSaved().providers.find((p) => p.name === 'Local server');
+	assert.strictEqual(edited.url, 'http://127.0.0.1:8080/v1');
+	assert.strictEqual(edited.apiKeySecret, 'local-server-key');
+	assert.strictEqual(Object.hasOwn(edited, 'apiKey'), false);
+	assert.strictEqual(manager.getProviders().find((p) => p.name === 'Local server').apiKey, 'fake-local-key');
+	// ... and one captured before the switch was turned on keeps the switch
+	await manager.updateProviderNeedsNoKey('Local server', true);
+	manager.updateProvider({ ...staleConfig, apiKey: '', apiKeySecret: 'local-server-key', name: 'Local server' }, 'Local server');
+	assert.strictEqual(needsNoKey(manager.getProviders().find((p) => p.name === 'Local server')), true);
+}
+console.log('✓ Needs no API key switch passed');
