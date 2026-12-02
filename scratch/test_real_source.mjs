@@ -180,6 +180,8 @@ try {
 		['src/services/settingsManager.ts', 'getYoutubeApiKey'],
 		['src/services/settingsManager.ts', 'saveData'],
 		['src/ui/handlers/SettingsEventHandlers.ts', 'handleApiKeySecretChange'],
+		['src/main.ts', 'ensureAIReady'],
+		['src/main.ts', 'syncAIProviderKey'],
 		['src/utils/mediaExtendedOptions.ts', 'defaultMediaExtendedRunOptions'],
 		['src/utils/mediaExtendedOptions.ts', 'resolveCompanionNoteOptions'],
 		['src/utils/mediaExtendedPlugin.ts', 'resolveMediaExtendedPluginStatus'],

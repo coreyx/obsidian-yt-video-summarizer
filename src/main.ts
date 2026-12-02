@@ -1,5 +1,5 @@
 import { arrayBufferToBase64, CachedMetadata, Editor, MarkdownView, Notice, Plugin, TFile, TFolder } from 'obsidian';
-import { BatchItemResult, BatchOperationReport, MediaExtendedRunOptions, PluginSettings, TranscriptResponse } from './types';
+import { BatchItemResult, BatchOperationReport, MediaExtendedRunOptions, ModelConfig, PluginSettings, TranscriptResponse } from './types';
 
 import { SettingsTab } from './ui/settings';
 import { YouTubeService } from './services/youtube';
@@ -107,6 +107,8 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	private youtubeService: YouTubeService;
 	private promptService: PromptService;
 	private provider: AIModelProvider | null = null;
+	/** The API key `provider` was built with, kept in memory only, to notice when its secret changes */
+	private providerKey: string | null = null;
 	private isProcessing = false;
 	/** The running operation's live status, used to tell the user what is still in progress */
 	private activeStatus: OperationProgress | BatchProgressTracker | null = null;
@@ -225,8 +227,22 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		const selectedModel = this.settings.getSelectedModel();
 		if (selectedModel) {
 			this.provider = ProvidersFactory.createProvider(selectedModel, this.settings.getMaxTokens(), this.settings.getTemperature());
+			this.providerKey = selectedModel.provider.apiKey;
 		} else {
 			this.provider = null;
+			this.providerKey = null;
+		}
+	}
+
+	/**
+	 * Rebuilds the AI client when the selected provider's key, read from secret storage, is no longer the
+	 * one the client was built with: the secret was changed here or in another plugin that shares it.
+	 * @param selectedModel - The selected model, with its provider's key as read just now.
+	 */
+	private syncAIProviderKey(selectedModel: ModelConfig | null = this.settings.getSelectedModel()): void {
+		if (selectedModel && this.provider && selectedModel.provider.apiKey !== this.providerKey) {
+			this.provider = ProvidersFactory.createProvider(selectedModel, this.settings.getMaxTokens(), this.settings.getTemperature());
+			this.providerKey = selectedModel.provider.apiKey;
 		}
 	}
 
@@ -716,13 +732,17 @@ export class YouTubeSummarizerPlugin extends Plugin {
 			return false;
 		}
 		if (!selectedModel.provider.apiKey) {
-			new Notice(`${selectedModel.provider.name} API key is missing. Please set it in the plugin settings.`);
+			const secretId = selectedModel.provider.apiKeySecret;
+			new Notice(secretId
+				? `${selectedModel.provider.name}'s API key isn't set on this device. Create the secret "${secretId}" or choose another in the plugin settings.`
+				: `${selectedModel.provider.name} API key is missing. Please set it in the plugin settings.`);
 			return false;
 		}
 		if (!this.provider) {
 			new Notice('AI provider not initialized. Please check your settings.');
 			return false;
 		}
+		this.syncAIProviderKey(selectedModel);
 		return true;
 	}
 
@@ -1097,6 +1117,12 @@ export class YouTubeSummarizerPlugin extends Plugin {
 		if (!this.settings.getDescribeMediaExtendedNotes() || !this.provider?.describeVideo) {
 			return undefined;
 		}
+		const describingModel = this.settings.getSelectedModel();
+		if (!describingModel?.provider.apiKey) {
+			// Optional: without a key on this device the description is simply left out
+			return undefined;
+		}
+		this.syncAIProviderKey(describingModel);
 		const source = (transcript.lines ?? []).map((line) => line.text).join(' ').trim() || (transcript.description ?? '').trim();
 		if (!source) {
 			return undefined;
@@ -1597,9 +1623,7 @@ export class YouTubeSummarizerPlugin extends Plugin {
 	 * Returns null (after a Notice) when no AI model can be used.
 	 */
 	private async generateAITagsForNote(file: TFile, content: string, progress?: OperationProgress): Promise<string[] | null> {
-		const selectedModel = this.settings.getSelectedModel();
-		if (!selectedModel) {
-			new Notice('No AI model selected. Please select a model in the plugin settings.');
+		if (!this.ensureAIReady()) {
 			return null;
 		}
 		if (!this.provider?.generateTopics) {

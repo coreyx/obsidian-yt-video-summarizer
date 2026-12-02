@@ -595,3 +595,60 @@ assert.doesNotMatch(settingsTabText, /updateYoutubeApiKey\(|AIzaSy/);
 assert.strictEqual((await loadSettingsManager(null, { secretStorage: createFakeSecretStorage() })).manager.getYoutubeApiKey(), '');
 
 console.log('✓ API key secret pickers passed');
+
+// Test 76: Before an AI request, a missing secret stops the run with a clear notice, and a changed key rebuilds the client
+console.log('Testing the API key check before AI requests...');
+{
+	const { YouTubeSummarizerPlugin } = await loadSource('src/main.ts');
+	const { notices, resetNotices } = await import('./helpers/obsidian-stub.mjs');
+	const aiProvider = (name, extra) => ({ name, type: 'anthropic', isBuiltIn: false, models: [{ name: 'test-model', displayName: 'Test model' }], ...extra });
+	// A plugin whose AI client is a stand-in that counts requests, built with `builtWith` as its key
+	const pluginWith = async (providerSettings, storage, builtWith) => {
+		const { manager } = await loadSettingsManager({ settings: { providers: [providerSettings], selectedModelId: `${providerSettings.name}:test-model` } }, { secretStorage: storage });
+		const plugin = Object.create(YouTubeSummarizerPlugin.prototype);
+		plugin.settings = manager;
+		plugin.requests = 0;
+		plugin.provider = { summarizeVideo: async () => { plugin.requests++; return ''; } };
+		plugin.providerKey = builtWith;
+		return plugin;
+	};
+
+	// 76.1: A secret that isn't on this device: a notice naming it, and no request
+	resetNotices();
+	const missing = await pluginWith(aiProvider('Claude', { apiKeySecret: 'not-on-this-device' }), createFakeSecretStorage(), null);
+	assert.strictEqual(missing.ensureAIReady(), false);
+	assert.deepStrictEqual(notices.map((n) => n.message), [`Claude's API key isn't set on this device. Create the secret "not-on-this-device" or choose another in the plugin settings.`]);
+	assert.strictEqual(missing.requests, 0);
+
+	// 76.2: No secret and no key: the existing message
+	resetNotices();
+	const none = await pluginWith(aiProvider('Claude', { apiKey: '' }), createFakeSecretStorage(), null);
+	assert.strictEqual(none.ensureAIReady(), false);
+	assert.deepStrictEqual(notices.map((n) => n.message), ['Claude API key is missing. Please set it in the plugin settings.']);
+
+	// 76.3: The same key the client was built with: the client is kept
+	resetNotices();
+	const storage = createFakeSecretStorage({ 'claude-key': 'fake-first-key' });
+	const ready = await pluginWith(aiProvider('Claude', { apiKeySecret: 'claude-key' }), storage, 'fake-first-key');
+	const firstClient = ready.provider;
+	assert.strictEqual(ready.ensureAIReady(), true);
+	assert.strictEqual(ready.provider, firstClient);
+
+	// 76.4: The secret changed since the client was built: a new client is built with the new key
+	storage.secrets.set('claude-key', 'fake-second-key');
+	assert.strictEqual(ready.ensureAIReady(), true);
+	assert.notStrictEqual(ready.provider, firstClient);
+	assert.strictEqual(ready.providerKey, 'fake-second-key');
+	assert.strictEqual(typeof ready.provider.summarizeVideo, 'function');
+	assert.strictEqual(notices.length, 0);
+	assert(!notices.some((n) => n.message.includes('fake-')), 'no notice shows a key');
+
+	// 76.5: Tagging with AI checks the key the same way; the optional Media Extended description skips without one
+	const mainText = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+	const tagging = mainText.slice(mainText.indexOf('private async generateAITagsForNote('));
+	assert.match(tagging, /^private async generateAITagsForNote\([^)]*\)[^{]*\{\s*if \(!this\.ensureAIReady\(\)\) \{\s*return null;/);
+	assert.match(mainText, /const describingModel = this\.settings\.getSelectedModel\(\);\s*if \(!describingModel\?\.provider\.apiKey\) \{[\s\S]{0,120}return undefined;\s*\}\s*this\.syncAIProviderKey\(describingModel\);/);
+	assert.match(mainText, /this\.provider = ProvidersFactory\.createProvider\(selectedModel, .*\);\s*this\.providerKey = selectedModel\.provider\.apiKey;/);
+	resetNotices();
+}
+console.log('✓ API key check before AI requests passed');

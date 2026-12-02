@@ -81,7 +81,7 @@ None at this time. If you'd rather keep a plain password field that saves into s
 ### Using the keys
 
 #### [MODIFY] `src/main.ts`
-- [ ] **TASK-8:** `ensureAIReady()`:
+- [x] **TASK-8:** `ensureAIReady()`:
   - when the selected provider has `apiKeySecret` but the secret isn't on this device, it says *"<Provider>'s API key isn't set on this device. Create the secret "<name>" or choose another in the plugin settings."*, instead of making a request with an empty key;
   - with no secret and no key, it keeps the current *"API key is missing"* message;
   - when the resolved key differs from the one the AI client was built with, it rebuilds the client first.
